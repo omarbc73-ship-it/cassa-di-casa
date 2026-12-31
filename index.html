@@ -1,0 +1,1219 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cassa di casa">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <title>Cassa di casa — Bilancio familiare</title>
+  <meta name="theme-color" content="#08080d">
+  <meta name="description" content="Gestisci entrate, uscite, desideri e bilancio familiare in TND.">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            surface: {
+              light: '#f4f7f8',
+              cardLight: '#ffffff',
+              dark: '#09090d',
+              cardDark: '#121218'
+            },
+            brand: {
+              DEFAULT: '#8b5cf6',
+              in: '#16a085',
+              inDark: '#54d6b0',
+              out: '#d65368',
+              outDark: '#ff8295'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    html { scroll-behavior: smooth; }
+    button, select, input { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 3px solid rgba(139, 92, 246, .5); outline-offset: 2px;
+    }
+    .card-lift { transition: transform .18s ease, box-shadow .18s ease; }
+    @media (hover:hover) { .card-lift:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(15,23,42,.08); } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior:auto !important; transition-duration:.01ms !important; } }
+    body {
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+      padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    }
+    .tab-btn[aria-selected="true"] {
+      color: #1e5fa8;
+      background-color: rgba(30, 95, 168, 0.1);
+    }
+    .dark .tab-btn[aria-selected="true"] {
+      color: #d2baff;
+      background-color: rgba(139, 92, 246, 0.2);
+    }
+    .pay-btn {
+      background: #27212f;
+      border-color: #40364e;
+      color: #fff;
+      transition: transform 0.1s ease, background-color 0.2s ease;
+    }
+    .pay-btn[aria-pressed="true"] {
+      background: #155b46;
+      border-color: #238567;
+    }
+    .pay-btn:active { transform: scale(0.98); }
+    .bar-fill { transition: width 0.35s ease; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    body, .dark body {
+      background: #08080d;
+      background-image: radial-gradient(ellipse at 50% -20%, rgba(111, 65, 190, .30), transparent 55%);
+      color: #f4f1fa;
+    }
+    header, .dark header { background: rgba(8, 8, 13, .96); border-color: #262330; }
+    header .max-w-4xl, nav.max-w-4xl { max-width: min(1440px, calc(100% - 32px)); }
+    main.max-w-4xl { max-width: min(1440px, calc(100% - 32px)); padding-top: 28px; }
+    #tab-dashboard { gap: 20px; }
+    #tab-dashboard > .bg-surface-cardLight,
+    #tab-dashboard > .flex.bg-surface-cardLight,
+    #tab-dashboard details,
+    #tab-dashboard .grid > div,
+    #tab-grafici > div,
+    #tab-movimenti > div,
+    #tab-dati > div,
+    .dark .bg-surface-cardDark,
+    .bg-surface-cardLight {
+      background: #111116; border-color: #292631; color: #f4f1fa;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, .22);
+    }
+    #tab-dashboard > .bg-surface-cardLight:first-child { padding: 22px 24px; border-radius: 18px; }
+    #residualBar { min-width: 0; box-shadow: 0 0 14px rgba(139, 92, 246, .22); }
+    #tab-dashboard details { border-radius: 15px; }
+    #tab-dashboard details [class*="bg-slate-50"], #tab-dashboard details [class*="dark:bg-slate-900"] {
+      background: #191820; border-color: #302d39;
+    }
+    .tab-btn { color: #a6a1b1; }
+    #addTxHeaderBtn { background: #7950d8; }
+    #themeBtn, #periodSelect { background: #191820; color: #f4f1fa; border-color: #34303e; }
+    #tab-dashboard > .grid.grid-cols-3 { gap: 12px; }
+    #tab-dashboard > .grid.grid-cols-3 > div { padding: 13px 15px; border-radius: 14px; }
+    #tab-dashboard > .grid.grid-cols-3 > div:first-child { border-top: 2px solid #8b5cf6; }
+    #tab-dashboard > .grid.grid-cols-3 > div:nth-child(2) { border-top: 2px solid #e36b80; }
+    #tab-dashboard > .grid.grid-cols-3 > div:nth-child(3) { border-top: 2px solid #37c99a; }
+    input, select, textarea { color-scheme: dark; }
+    @media (min-width: 900px) {
+      #tab-dashboard { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); align-items: start; }
+      #tab-dashboard > :first-child,
+      #tab-dashboard > :nth-child(2),
+      #tab-dashboard > :nth-child(3),
+      #tab-dashboard > :nth-child(4),
+      #tab-dashboard > .grid.grid-cols-3 { grid-column: 1 / -1; }
+    }
+    @media (max-width: 600px) {
+      main.max-w-4xl, header .max-w-4xl, nav.max-w-4xl { max-width: 100%; padding-left: 12px; padding-right: 12px; }
+      #tab-dashboard > .grid.grid-cols-3 { gap: 7px; }
+      #tab-dashboard > .grid.grid-cols-3 > div { padding: 10px 8px; }
+      #kpiNet, #kpiOut, #kpiIn { font-size: 12px; }
+    }
+  </style>
+</head>
+<body class="bg-surface-light text-slate-900 dark:bg-surface-dark dark:text-slate-100 antialiased min-h-screen transition-colors">
+
+  <header class="sticky top-0 z-30 bg-surface-cardLight/90 dark:bg-surface-cardDark/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">C</div>
+        <div class="min-w-0">
+          <h1 class="text-lg font-bold leading-tight truncate">Cassa di casa</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Bilancio familiare · TND</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="addTxHeaderBtn" aria-label="Nuovo movimento" class="rounded-xl bg-brand hover:bg-blue-700 text-white font-bold text-sm px-3 py-2 transition shadow-sm flex items-center gap-1.5">
+          <span>+</span>
+          <span class="hidden sm:inline">Nuovo movimento</span>
+        </button>
+        <select id="periodSelect" aria-label="Periodo selezionato" class="text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-brand/40"></select>
+        <button type="button" id="themeBtn" aria-label="Cambia tema" class="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-sm" title="Cambia tema">🌓</button>
+      </div>
+    </div>
+
+    <nav class="hidden sm:flex max-w-4xl mx-auto px-4 pb-2 gap-2" role="tablist" aria-label="Sezioni app">
+      <button type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2" data-tab="dashboard" role="tab" aria-selected="true"><span>🏠</span> Dashboard</button>
+      <button type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2" data-tab="grafici" role="tab" aria-selected="false"><span>📊</span> Grafici</button>
+      <button type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2" data-tab="movimenti" role="tab" aria-selected="false"><span>🧾</span> Movimenti</button>
+      <button type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2" data-tab="dati" role="tab" aria-selected="false"><span>💾</span> Dati &amp; Backup</button>
+    </nav>
+  </header>
+
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden max-w-[90vw] px-4 py-2.5 rounded-xl bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 text-sm font-medium shadow-lg"></div>
+
+  <main class="max-w-4xl mx-auto px-4 pt-5 space-y-6">
+    <section id="tab-dashboard" class="space-y-5">
+      <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Disponibilità del mese</p>
+            <p id="kpiPeriodLabel" class="text-sm font-semibold mt-0.5 truncate">dicembre 2026</p>
+          </div>
+          <span id="kpiResidualLabel" class="shrink-0 text-sm font-bold tabular text-brand-in dark:text-brand-inDark">Residuo: 100%</span>
+        </div>
+        <div class="h-4 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden" role="img" aria-label="Percentuale delle entrate ancora disponibile">
+          <div id="residualBar" class="bar-fill h-full rounded-full bg-brand-in dark:bg-brand-inDark" style="width:100%;background-image:linear-gradient(90deg,#16a085,#8b5cf6)"></div>
+        </div>
+        <p class="text-[11px] text-slate-400 dark:text-slate-500">La barra mostra la parte delle entrate non ancora utilizzata.</p>
+        <div class="border-t border-slate-800 pt-3">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <p class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">♡ Prossimi desideri · fuori budget</p>
+            <span class="text-[10px] text-slate-500">Non inclusi nel saldo</span>
+          </div>
+          <div id="wishlistPreview" class="grid grid-cols-3 gap-2" aria-live="polite">
+            <p class="col-span-3 text-xs text-slate-500">I tuoi primi tre desideri appariranno qui.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <details id="dvar" class="group bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+          <summary class="cursor-pointer list-none px-4 py-3.5 flex items-center justify-between gap-2 font-bold select-none">
+            <span>Spese varie <small id="vs" class="font-normal text-slate-500 dark:text-slate-400 ml-1"></small></span>
+            <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
+          </summary>
+          <div id="varGrid" class="px-4 pb-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+        </details>
+
+        <details id="dfix" class="group bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+          <summary class="cursor-pointer list-none px-4 py-3.5 flex items-center justify-between gap-2 font-bold select-none">
+            <span>Spese fisse <small id="fs" class="font-normal text-slate-500 dark:text-slate-400 ml-1"></small></span>
+            <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
+          </summary>
+          <div id="fixGrid" class="px-4 pb-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5"></div>
+        </details>
+
+        <details id="dpay" class="group bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+          <summary class="cursor-pointer list-none px-4 py-3.5 flex items-center justify-between gap-2 font-bold select-none">
+            <span>Stipendi <small id="ps" class="font-normal text-slate-500 dark:text-slate-400 ml-1"></small></span>
+            <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
+          </summary>
+          <div id="payGrid" class="px-4 pb-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5"></div>
+        </details>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 pt-1">
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-surface-cardLight dark:bg-surface-cardDark px-2.5 py-2.5">
+          <p class="text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400 font-semibold">Saldo</p>
+          <p id="kpiNet" class="mt-1 text-sm sm:text-base font-bold tabular">0 TND</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-surface-cardLight dark:bg-surface-cardDark px-2.5 py-2.5">
+          <p class="text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400 font-semibold">Uscite</p>
+          <p id="kpiOut" class="mt-1 text-sm sm:text-base font-bold tabular text-brand-out dark:text-brand-outDark">0 TND</p>
+          <p id="kpiOutCount" class="text-[10px] text-slate-500 dark:text-slate-400">0 movimenti</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-surface-cardLight dark:bg-surface-cardDark px-2.5 py-2.5">
+          <p class="text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400 font-semibold">Entrate</p>
+          <p id="kpiIn" class="mt-1 text-sm sm:text-base font-bold tabular text-brand-in dark:text-brand-inDark">0 TND</p>
+          <p id="kpiInCount" class="text-[10px] text-slate-500 dark:text-slate-400">0 movimenti</p>
+        </div>
+      </div>
+
+      <section class="rounded-2xl border border-slate-800 bg-[#111116] p-4 shadow-sm space-y-3" aria-labelledby="wishlistTitle">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 id="wishlistTitle" class="font-bold text-base">♡ Lista dei desideri mensile</h2>
+            <p class="text-xs text-slate-400">Gli acquisti non ancora fatti restano in lista e passano al mese successivo.</p>
+          </div>
+          <span id="wishlistCount" class="text-xs rounded-full px-2.5 py-1 bg-violet-500/15 text-violet-300">0 desideri</span>
+        </div>
+        <form id="wishlistForm" class="grid grid-cols-1 sm:grid-cols-[1.4fr_.7fr_.8fr_auto] gap-2">
+          <input id="wishName" required maxlength="90" placeholder="Cosa vorresti acquistare?" class="min-w-0 rounded-xl border border-slate-700 bg-[#191820] px-3 py-2.5 text-sm text-white">
+          <input id="wishAmount" type="number" min="0" step="0.001" placeholder="Budget TND" class="min-w-0 rounded-xl border border-slate-700 bg-[#191820] px-3 py-2.5 text-sm text-white">
+          <select id="wishPriority" aria-label="Priorità" class="rounded-xl border border-slate-700 bg-[#191820] px-3 py-2.5 text-sm text-white">
+            <option value="alta">🔴 Alta priorità</option><option value="media" selected>🟠 Media priorità</option><option value="bassa">🟢 Bassa priorità</option>
+          </select>
+          <button id="addWishBtn" type="submit" class="rounded-xl bg-violet-600 hover:bg-violet-500 active:bg-violet-700 px-4 py-3 text-sm font-bold text-white min-h-[44px] cursor-pointer">＋ Aggiungi desiderio</button>
+        </form>
+        <div id="wishlistList" class="space-y-2" aria-live="polite"></div>
+      </section>
+    </section>
+
+    <section id="tab-grafici" class="hidden space-y-5">
+      <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold">Andamento mensile (ultimi 6 mesi)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Confronto Entrate vs Uscite e Saldo netto</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded-sm bg-brand-in dark:bg-brand-inDark inline-block"></i>Entrate</span>
+            <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded-sm bg-brand-out dark:bg-brand-outDark inline-block"></i>Uscite</span>
+          </div>
+        </div>
+        <div id="monthlyChart" class="space-y-3"></div>
+        <div class="overflow-x-auto mt-5">
+          <table class="w-full text-sm tabular border-collapse">
+            <thead>
+              <tr class="text-xs uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                <th class="text-left py-2 pr-2">Mese</th>
+                <th class="text-right py-2 px-2">Entrate</th>
+                <th class="text-right py-2 px-2">Uscite</th>
+                <th class="text-right py-2 pl-2">Saldo</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <h2 class="text-base font-bold">Spese per categoria</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Imposta un limite mensile accanto a una categoria: la barra diventa rossa se lo superi.</p>
+        <div id="catBars" class="space-y-3.5"></div>
+      </div>
+    </section>
+
+    <section id="tab-movimenti" class="hidden space-y-4">
+      <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input id="searchInput" type="search" placeholder="Cerca descrizione o categoria..." class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm sm:col-span-1">
+          <select id="catFilter" aria-label="Filtra per categoria" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"></select>
+          <select id="typeFilter" aria-label="Filtra per tipo" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm">
+            <option value="">Tutti i tipi</option>
+            <option value="in">Solo entrate (+)</option>
+            <option value="out">Solo uscite (-)</option>
+          </select>
+        </div>
+        <div id="undoBanner" class="hidden flex items-center justify-between gap-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl px-3 py-2 text-sm">
+          <span id="undoText">Movimento eliminato.</span>
+          <button type="button" id="undoBtn" class="font-bold text-brand dark:text-blue-400 hover:underline">Annulla eliminazione</button>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span id="txCountLabel">0 movimenti</span>
+          <span id="txSumLabel" class="tabular font-semibold"></span>
+        </div>
+      </div>
+      <div id="txList" class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden shadow-sm"></div>
+    </section>
+
+    <section id="tab-dati" class="hidden space-y-4">
+      <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-base font-bold">Esporta dati</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Scarica i tuoi movimenti in formato CSV (compatibile Monefy) o un backup JSON completo.</p>
+        </div>
+        <div class="flex flex-wrap gap-2.5">
+          <button type="button" id="expCsvBtn" class="px-4 py-2.5 rounded-xl bg-brand text-white font-semibold text-sm hover:bg-blue-700 transition">⬇ Scarica CSV (Monefy)</button>
+          <button type="button" id="expJsonBtn" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition">⬇ Scarica Backup JSON completo</button>
+        </div>
+      </div>
+
+      <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-base font-bold">Importa dati</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Puoi importare un file CSV esportato da Monefy oppure ripristinare un backup JSON precedente.</p>
+        </div>
+        <label class="inline-flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" id="mergeMode" class="w-4 h-4 rounded accent-brand">
+          <span>Unisci all’importazione (aggiunge senza sovrascrivere i dati attuali)</span>
+        </label>
+        <div class="flex flex-wrap gap-2.5">
+          <label class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+            ⬆ Importa CSV Monefy
+            <input type="file" id="impCsv" accept=".csv" class="hidden">
+          </label>
+          <label class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+            ⬆ Ripristina Backup JSON
+            <input type="file" id="impJson" accept=".json" class="hidden">
+          </label>
+        </div>
+        <p id="dataMsg" class="text-xs text-slate-500 dark:text-slate-400">Salvataggio locale attivo su chiave <code>cassa-app-v1</code>.</p>
+      </div>
+
+      <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-red-200 dark:border-red-900/60 rounded-2xl p-4 shadow-sm space-y-3">
+        <h2 class="text-base font-bold text-red-700 dark:text-red-400">Ripristino archivio iniziale</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Riporta l'app allo stato di partenza con i dati storici OLD + NEW e rimuove le modifiche locali.</p>
+        <button type="button" id="resetBtn" class="px-4 py-2 rounded-xl border border-red-300 dark:border-red-800 text-red-700 dark:text-red-400 font-semibold text-sm hover:bg-red-50 dark:hover:bg-red-950/40 transition">Ripristina dati iniziali</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="txModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="txModalTitle">
+    <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-5 max-w-lg w-full shadow-xl space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="txModalTitle" class="text-base font-bold">Nuovo movimento</h2>
+        <button type="button" id="closeTxModal" aria-label="Chiudi modale" class="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">×</button>
+      </div>
+      <form id="txForm" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <select id="txType" aria-label="Tipo movimento" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm">
+          <option value="-1">Uscita (-)</option>
+          <option value="1">Entrata (+)</option>
+        </select>
+        <input id="txAmount" type="number" min="0.001" step="0.001" placeholder="Importo in TND" required class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm tabular">
+        <input id="txCat" list="catList" placeholder="Categoria" required class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm">
+        <input id="txDate" type="date" required class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm">
+        <input id="txNote" placeholder="Descrizione (es. Carrefour, Stipendio...)" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm sm:col-span-2">
+        <div class="sm:col-span-2 flex justify-end gap-2 pt-1">
+          <button type="button" id="cancelTxModal" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold">Annulla</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand hover:bg-blue-700 text-white font-bold text-sm transition shadow-sm">Aggiungi movimento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-5 max-w-sm w-full shadow-xl space-y-4">
+      <h3 id="confirmTitle" class="font-bold text-base">Conferma operazione</h3>
+      <p id="confirmText" class="text-sm text-slate-600 dark:text-slate-300"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="confirmCancel" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold">Annulla</button>
+        <button type="button" id="confirmOk" class="px-4 py-2 rounded-xl bg-brand text-white text-sm font-semibold">Conferma</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface-cardLight/95 dark:bg-surface-cardDark/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex justify-around" role="tablist" aria-label="Navigazione mobile">
+    <button type="button" class="tab-btn flex-1 py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-0.5" data-tab="dashboard" role="tab" aria-selected="true"><span class="text-base">🏠</span>Dashboard</button>
+    <button type="button" class="tab-btn flex-1 py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-0.5" data-tab="grafici" role="tab" aria-selected="false"><span class="text-base">📊</span>Grafici</button>
+    <button type="button" class="tab-btn flex-1 py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-0.5" data-tab="movimenti" role="tab" aria-selected="false"><span class="text-base">🧾</span>Movimenti</button>
+    <button type="button" class="tab-btn flex-1 py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-0.5" data-tab="dati" role="tab" aria-selected="false"><span class="text-base">💾</span>Dati</button>
+  </nav>
+
+  <datalist id="catList"></datalist>
+
+  <script>
+    const OLD = [
+      ["2024-05-03", 7500, "Depositi", "Affitti"], ["2024-05-03", -500, "Auto", "Saifalla"], ["2024-05-03", -1000, "Casa", "Njud"],
+      ["2024-05-03", -540, "Sport", "Asilo"], ["2024-05-03", -220, "Casa", "Ferramenta"], ["2024-05-03", -1000, "Auto", "Mariem"],
+      ["2024-05-04", -160, "Sport", "Piscina"], ["2024-05-14", -250, "Intrattenimento", "Spese imar"], ["2024-05-14", -150, "Casa", "Telecamere"],
+      ["2024-05-25", -1220, "Casa", "Fabbro cantiere la marsa"], ["2025-07-01", -200, "Abbigliamento", "Jamila"], ["2025-07-01", -200, "Casa", "Impianto clima"],
+      ["2025-07-01", -180, "Salute", "Occhiali"], ["2025-07-01", -200, "Casa", "Regali Adam Hakim"], ["2025-07-02", 750, "Stipendio", "Mohsen"],
+      ["2025-07-02", -250, "Taxi", "Omar maria"], ["2025-07-02", -300, "Salute", "Njud denti"], ["2025-07-02", -100, "Ristorante", "Divertimento"],
+      ["2025-07-02", -200, "Animali", "Zampa maschia"], ["2025-07-02", 2500, "Depositi", "Bar"], ["2025-07-02", -1300, "Auto", "Suzuki"],
+      ["2025-07-03", -100, "Intrattenimento", "Divertimento"], ["2025-07-03", -120, "Casa", "Ricarica clima"], ["2025-07-03", -150, "Salute", "Analisi nesrine"],
+      ["2025-07-03", 680, "Stipendio", "Hasin"], ["2025-07-03", 570, "Stipendio", "Jamila"], ["2025-07-03", 550, "Stipendio", "Farouk"],
+      ["2025-07-04", 3600, "Stipendio", "Driss 7+8"], ["2025-07-05", -250, "Alimentari", "Carrefour"], ["2025-07-05", 750, "Stipendio", "Sihem"],
+      ["2025-07-06", 1000, "Stipendio", "Masri"], ["2025-07-06", -100, "Abbigliamento", "Carrefour"], ["2025-07-06", -1000, "Bollette", "Mariem"],
+      ["2025-07-07", 360, "Stipendio", "Amadu"], ["2025-07-09", -190, "Salute", "Analise nesrine"], ["2025-07-09", -50, "Intrattenimento", "Shaima cade"],
+      ["2025-07-09", -300, "Intrattenimento", "Regalo alex"], ["2025-07-10", -100, "Salute", "Ecografia nesrine"], ["2025-07-14", -650, "Casa", "Camera da letto"],
+      ["2025-07-14", -100, "Ristorante", "Resto"], ["2025-07-14", -750, "Bollette", "Ecole alex"], ["2025-07-14", -300, "Auto", "Vidange"],
+      ["2025-07-14", -150, "Casa", "Store maison "], ["2025-07-15", 600, "Stipendio", "Autoecol"], ["2025-07-15", -250, "Auto", "Alex autoecol"],
+      ["2025-07-20", 200, "Stipendio", "Amadu"], ["2025-07-20", -200, "Intrattenimento", "Regalo alex"], ["2025-07-20", -100, "Intrattenimento", "Viaggio mare"],
+      ["2025-07-28", -300, "Taxi", "Spese omar"], ["2025-08-01", -450, "Alimentari", " Carrefour"], ["2025-08-01", -100, "Alimentari", "Pizza"],
+      ["2025-08-01", -410, "Sport", "Scuola alex"], ["2025-08-01", 750, "Stipendio", "Mohsen"], ["2025-08-01", 450, "Stipendio", "Raoued"],
+      ["2025-08-01", -200, "Casa", "Spese casa"], ["2025-08-01", -250, "Intrattenimento", "Spese omar"], ["2025-08-03", -100, "Casa", "Spese casa"],
+      ["2025-08-04", -410, "Bollette", "Scuola alex"], ["2025-08-05", -1300, "Auto", "Suzuki"], ["2025-08-05", -100, "Casa", ""],
+      ["2025-08-05", 550, "Stipendio", "Farouk"], ["2025-08-05", 570, "Stipendio", "Jamila"], ["2025-08-05", 750, "Stipendio", "Sihem"],
+      ["2025-08-05", 1000, "Stipendio", "Omar masri"], ["2025-08-06", -400, "Bollette", "Njud"], ["2025-08-07", 650, "Stipendio", "Hasin"],
+      ["2025-08-07", -320, "Abbigliamento", "Jamila"], ["2025-08-07", -100, "Salute", "Nesrine"], ["2025-08-15", -1700, "Casa", "Madre desio"],
+      ["2025-08-15", 650, "Stipendio", "Autoecol"], ["2025-08-15", 550, "Stipendio", "Amadu"], ["2025-08-15", -100, "Intrattenimento", "Regalo alex"],
+      ["2025-08-15", -130, "Casa", "Quenquerie"], ["2025-08-16", -150, "Abbigliamento", "Nesrine tunis"], ["2025-08-16", -60, "Intrattenimento", "Regalo alex"],
+      ["2025-08-18", 200, "Stipendio", "Anticipo mohsen 09"], ["2025-08-18", -100, "Intrattenimento", "Viaggio mare"], ["2025-08-18", -150, "Taxi", "Omar maria"],
+      ["2025-08-19", -100, "Bollette", "Njud"], ["2025-08-19", 300, "Stipendio", "Anticipo cafe 09"], ["2025-08-24", 500, "Stipendio", "Anticipo cafe 09"],
+      ["2025-08-28", -100, "Intrattenimento", "Nesrine"], ["2025-08-28", -100, "Taxi", "Omar maria"], ["2025-08-28", -200, "Alimentari", "Carrefour"],
+      ["2025-08-29", -70, "Salute", "Creatine nesrine"], ["2025-09-01", 500, "Stipendio", "Cafe"], ["2025-09-01", 200, "Stipendio", "Anticipo cafe 09"],
+      ["2025-09-01", 450, "Stipendio", "Raoued"], ["2025-09-01", -780, "Bollette", "Scuola bimbi"], ["2025-09-03", 570, "Stipendio", "Jamila"],
+      ["2025-09-03", 500, "Stipendio", "Mohsen"], ["2025-09-03", 550, "Stipendio", "Farouk"], ["2025-09-03", -150, "Abbigliamento", "Materiale scolastico"],
+      ["2025-09-03", -50, "Alimentari", "Alex "], ["2025-09-04", 400, "Stipendio", "Amadu"], ["2025-09-04", -300, "Casa", "Carrefour"],
+      ["2025-09-04", -60, "Igiene", "Nesrine"], ["2025-09-04", -160, "Casa", "Amadu steg"], ["2025-09-04", -1000, "Sport", "Alex"],
+      ["2025-09-05", -1300, "Auto", "Suzuki"], ["2025-09-05", -50, "Intrattenimento", "Farah"], ["2025-09-05", -70, "Sport", "Etude adam"],
+      ["2025-09-05", 120, "Stipendio", "Amadu"], ["2025-09-06", 660, "Stipendio", ""], ["2025-09-06", -600, "Casa", "Casa nesrune"],
+      ["2025-09-13", 140, "Stipendio", "Hasin"], ["2025-09-13", -150, "Salute", "Njud"], ["2025-09-13", 60, "Depositi", "Amadu steg"],
+      ["2025-09-15", -340, "Bollette", "Rata settembre "], ["2025-09-15", 550, "Stipendio", "Autoecol"], ["2025-09-20", -300, "Salute", "Njud"],
+      ["2025-09-28", 500, "Stipendio", "Anticipo cafe 09 "], ["2025-09-28", 150, "Stipendio", "Anticipo mohsen 10"], ["2025-09-28", 100, "Stipendio", "Anticipo hasin"],
+      ["2025-09-28", 450, "Stipendio", "Raoued"], ["2025-10-01", 1500, "Stipendio", "Cafe"], ["2025-10-01", 3000, "Stipendio", "Hinda"],
+      ["2025-10-01", -2000, "Casa", "Njud"], ["2025-10-01", -200, "Casa", "Carrefour"], ["2025-10-01", -650, "Bollette", "Ali chiusura cafe"],
+      ["2025-10-01", 750, "Stipendio", "Mohsen"], ["2025-10-01", -70, "Abbigliamento", "Jamila"], ["2025-10-01", -400, "Casa", "Libri scuola"],
+      ["2025-10-01", -100, "Abbigliamento", "Nesrine"], ["2025-10-01", -70, "Bollette", "Spese inda"], ["2025-10-01", -120, "Abbigliamento", "Carrefour nesrine"],
+      ["2025-10-01", -120, "Casa", "Nesrine maison"], ["2025-10-01", -100, "Casa", "Aziza"], ["2025-10-01", -70, "Taxi", "Omar maria"],
+      ["2025-10-01", -50, "Animali", "Masha"], ["2025-10-02", -250, "Taxi", "Omar maria"], ["2025-10-02", 1800, "Stipendio", "Driss 10"],
+      ["2025-10-02", -1400, "Auto", "Mariem"], ["2025-10-03", -580, "Casa", "Mobili cucina"], ["2025-10-03", -60, "Alimentari", "Aziza"],
+      ["2025-10-03", 550, "Stipendio", "Farouk"], ["2025-10-05", -1300, "Auto", "Suzuki"]
+    ];
+
+    const NEW = [
+      ["2026-07-02", 600, "Stipendio", "Jamila"], ["2026-07-02", 575, "Stipendio", "Farouk"], ["2026-07-02", 700, "Stipendio", "Ta7una"],
+      ["2026-07-02", 600, "Stipendio", "Mohsen"], ["2026-07-02", 1800, "Stipendio", "Cafe"], ["2026-07-02", -250, "Taxi", "Omar"],
+      ["2026-07-02", -300, "Abbigliamento", "Vetements nesrin"], ["2026-07-02", -200, "Casa", "Ferramenta"], ["2026-07-02", -300, "Regali", "Mare"],
+      ["2026-07-02", -200, "Regali", "Avance mima"], ["2026-07-02", -150, "Comunicazioni", ""], ["2026-07-02", -60, "Comunicazioni", "Iptv"],
+      ["2026-07-02", -100, "Casa", "Carrefour"], ["2026-07-03", -100, "Casa", "Maison"], ["2026-07-03", -160, "Sport", "Ecole"],
+      ["2026-07-03", -100, "Alimentari", "Alimentaire"], ["2026-09-01", 600, "Stipendio", "Jamila"], ["2026-09-01", 570, "Stipendio", "Farouk"],
+      ["2026-09-01", 600, "Stipendio", "Mohsen"], ["2026-09-01", -600, "Alimentari", "Carrefour"], ["2026-09-01", -120, "Casa", "Etude"],
+      ["2026-09-02", -300, "Alimentari", "Agosto"], ["2026-09-02", 2500, "Stipendio", "Cafe"], ["2026-09-02", -100, "Casa", "House"],
+      ["2026-09-02", -400, "Abbigliamento", "Tunis ecole"], ["2026-09-03", -150, "Auto", "Maitre"], ["2026-09-03", -1370, "Auto", "Kia jnud"],
+      ["2026-09-03", -200, "Casa", "Tunis ecole"], ["2026-09-04", -30, "Sport", "Anticipo gilet"], ["2026-09-04", 2500, "Stipendio", "Second cafe"],
+      ["2026-09-04", 850, "Stipendio", "Muhamed"], ["2026-09-04", 500, "Stipendio", "Njoud"], ["2026-09-04", -250, "Abbigliamento", "Vetements nesrin"],
+      ["2026-09-04", -250, "Taxi", "Omar"], ["2026-09-05", 750, "Stipendio", "Sihem"], ["2026-09-05", -100, "Alimentari", "Faisel"],
+      ["2026-09-05", -50, "Casa", "Driss"], ["2026-09-05", -100, "Casa", "Carrefour"], ["2026-09-05", -150, "Casa", "Carrefour"],
+      ["2026-09-05", -100, "Ristorante", "Asida"], ["2026-09-06", 1000, "Stipendio", "Masri"], ["2026-09-06", -500, "Comunicazioni", "Telefono nes"],
+      ["2026-09-08", -1200, "Auto", "Suzuki"], ["2026-09-08", -600, "Bollette", "Ta7una thamd"], ["2026-09-08", -2800, "Bollette", "Nesrine paga"],
+      ["2026-09-10", 4000, "Stipendio", "Driss"], ["2026-09-10", -300, "Bollette", "Inda"], ["2026-09-10", -1610, "Auto", "Mariem"],
+      ["2026-09-10", -200, "Salute", "Doc. Nesrine"], ["2026-09-10", -400, "Alimentari", "Carrefour"], ["2026-09-11", -500, "Casa", "Eau old haj"],
+      ["2026-09-11", -100, "Bollette", "Tablier enfant"], ["2026-09-13", -200, "Alimentari", "Verdure+libri"], ["2026-09-18", -100, "Auto", "Pistola lavaggio"],
+      ["2026-09-18", 600, "Stipendio", "Autoecol"], ["2026-09-27", 650, "Stipendio", "Avance magasin"], ["2026-09-27", -200, "Alimentari", "Carrefour"],
+      ["2026-09-27", -200, "Intrattenimento", "Nesrine"], ["2026-09-29", -100, "Casa", "Lavatrice"], ["2026-09-29", -170, "Comunicazioni", "Topnet"],
+      ["2026-09-29", -250, "Bollette", "Cnam"], ["2026-10-02", 600, "Stipendio", "Mohsen"], ["2026-10-02", 570, "Stipendio", "Farouk"],
+      ["2026-10-02", 600, "Stipendio", "Jamila"], ["2026-10-02", -550, "Casa", "Chantier toilette"], ["2026-10-02", -200, "Casa", "Papiet pint"],
+      ["2026-10-02", -20, "Alimentari", "Khafija"], ["2026-10-02", -100, "Alimentari", "Casa"], ["2026-10-02", -30, "Abbigliamento", "Vetements nesrin"],
+      ["2026-10-05", -1300, "Auto", "Suzuki"], ["2026-10-05", -70, "Casa", "Chantier toilette"], ["2026-10-05", -800, "Bollette", "Ecole"],
+      ["2026-10-05", 500, "Stipendio", "Sihem"], ["2026-10-05", -200, "Alimentari", "Alimentaire"], ["2026-10-06", 850, "Stipendio", "Muhamed"],
+      ["2026-10-06", -150, "Casa", "Chantier toilette"], ["2026-10-06", -500, "Casa", "Chantier toilette"], ["2026-10-06", -250, "Casa", "Chantier toilette"],
+      ["2026-10-06", -200, "Casa", "Chantier toilette"], ["2026-10-08", -850, "Casa", "Chantier lotfi"], ["2026-10-08", -300, "Casa", "Chantier toilette"],
+      ["2026-10-08", 2000, "Stipendio", "Driss"], ["2026-10-08", -1000, "Auto", "Mariem"], ["2026-10-08", -1000, "Bollette", "Ali"],
+      ["2026-10-08", 4600, "Stipendio", "Inda"], ["2026-10-08", -1400, "Bollette", "Salaire nesrine"], ["2026-10-08", 1400, "Stipendio", "Salaire nesrine"],
+      ["2026-11-01", 2000, "Stipendio", "Driss"], ["2026-11-01", 600, "Stipendio", "Mohsen"], ["2026-11-01", -180, "Alimentari", "Carrefour"],
+      ["2026-11-01", -80, "Casa", "Wizzy"], ["2026-11-01", -300, "Abbigliamento", "Vetements nesrin"], ["2026-11-01", -200, "Casa", "Chantier toilette"],
+      ["2026-11-01", -120, "Trasporti", "Njud"], ["2026-12-01", 600, "Stipendio", "Mohsen"], ["2026-12-01", 2000, "Stipendio", "Cafe"],
+      ["2026-12-01", 650, "Stipendio", "Aziz"], ["2026-12-01", 1000, "Stipendio", "Avance muhamed resto"], ["2026-12-01", 600, "Stipendio", "Jamila"],
+      ["2026-12-01", 570, "Stipendio", "Farouk"], ["2026-12-01", 2000, "Stipendio", "Driss"], ["2026-12-01", -600, "Casa", "Ferramenta"],
+      ["2026-12-01", -1650, "Casa", "Mobili"], ["2026-12-01", -2000, "Regali", "Alex euro"], ["2026-12-01", -300, "Abbigliamento", "Vetements nesrin"],
+      ["2026-12-01", -300, "Comunicazioni", "Ta7una thamd"], ["2026-12-23", -2000, "Casa", "Frigo"], ["2026-12-24", 600, "Stipendio", "Avance farouk decembre"],
+      ["2026-12-27", 200, "Stipendio", "Avance mohsen decembre"], ["2026-12-27", -1400, "Alimentari", "Casa"]
+    ];
+
+    const STORAGE_KEY = 'cassa-app-v1';
+    const $ = id => document.getElementById(id);
+
+    const PAYROLL = [
+      ['Semi', /\bsemi\b/i], ['Driss', /driss/i], ['Farouk', /farouk/i],
+      ['Aziz', /aziz/i], ['Jamila', /jamila/i], ['Hasin', /hasin/i],
+      ['Sihem', /sihem/i], ['Mohsen', /mohsen/i],
+      ['Mohamedali', /(mohamed|muhamed) ?ali\b/i],
+      ['Muhamed-resto', /(mohamed|muhamed)[ -]?resto/i]
+    ];
+
+    const FIXED = [
+      ['Suzuki', 1200], ['Scuola', 1000], ['Stipendio-nesrine', 1400],
+      ['Inda', 500], ['Mariem', 1000]
+    ];
+
+    const VARIABLE = [
+      ['Casa', ['Casa']], ['Vestiti', ['Abbigliamento']],
+      ['Divertimento', ['Intrattenimento']], ['Doposcuola', /doposcuola|etude/i],
+      ['Alimentari', ['Alimentari']], ['Salute', ['Salute']],
+      ['Bollette', ['Bollette']], ['Trasporti', ['Trasporti']],
+      ['Regali', ['Regali']], ['Ristorante', ['Ristorante']],
+      ['Animali', ['Animali']], ['Comunicazioni', ['Comunicazioni']]
+    ];
+
+    const CAT_MAP = {
+      taxi: 'Trasporti', trasporti: 'Trasporti',
+      vestiti: 'Abbigliamento', abbigliamento: 'Abbigliamento',
+      alimentaire: 'Alimentari', alimentari: 'Alimentari',
+      bollette: 'Bollette', casa: 'Casa', salute: 'Salute',
+      stipendio: 'Stipendio', comunicazioni: 'Comunicazioni',
+      intrattenimento: 'Intrattenimento', ristorante: 'Ristorante',
+      animali: 'Animali', regali: 'Regali', sport: 'Sport',
+      auto: 'Auto', depositi: 'Depositi', igiene: 'Igiene'
+    };
+
+    function normCat(c) {
+      const t = String(c || 'Altro').trim();
+      return CAT_MAP[t.toLowerCase()] || (t.charAt(0).toUpperCase() + t.slice(1));
+    }
+
+    function fmt(v) {
+      return Number(v || 0).toLocaleString('it-IT', { maximumFractionDigits: 3 }) + ' TND';
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"'`]/g, c => '&#' + c.charCodeAt(0) + ';');
+    }
+
+    function sumTx(arr) {
+      return Math.round(arr.reduce((s, x) => s + Number(x[1] || 0), 0) * 1000) / 1000;
+    }
+
+    function formatPeriodLabel(k) {
+      if (!k) return 'Tutto il periodo';
+      if (k.length === 4) return 'Anno ' + k;
+      const [y, m] = k.split('-').map(Number);
+      return new Date(Date.UTC(y, (m || 1) - 1, 15))
+        .toLocaleDateString('it-IT', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function closeConfirm() {
+      $('confirmModal').classList.add('hidden');
+      $('confirmOk').onclick = null;
+      $('confirmCancel').onclick = null;
+    }
+
+    function showConfirm(message, onConfirm) {
+      const modal = $('confirmModal');
+      $('confirmText').textContent = message;
+      modal.classList.remove('hidden');
+      $('confirmOk').onclick = () => { closeConfirm(); onConfirm(); };
+      $('confirmCancel').onclick = closeConfirm;
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    let state = {
+      tx: OLD.concat(NEW).map(x => [x[0], +x[1], normCat(x[2]), String(x[3] || '')]),
+      b: {},
+      p: {},
+      wishlist: [],
+      theme: 'dark'
+    };
+    let undoItem = null;
+    let editIdx = null;
+    let activePeriod = '2026-12';
+    let activeMonth = '2026-12';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY)
+          || localStorage.getItem('cassa-v5')
+          || localStorage.getItem('cassa-v4')
+          || localStorage.getItem('cassa-v3')
+          || localStorage.getItem('cassa-v2')
+          || localStorage.getItem('cassa-v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.tx)) {
+            state = {
+              tx: parsed.tx
+                .filter(r => Array.isArray(r) && r.length >= 3 && /^\d{4}-\d{2}-\d{2}$/.test(r[0]) && Number.isFinite(+r[1]))
+                .map(r => [r[0], +r[1], normCat(r[2]), String(r[3] || '')]),
+              b: parsed.b && typeof parsed.b === 'object' ? parsed.b : {},
+              p: parsed.p && typeof parsed.p === 'object' ? parsed.p : {},
+              wishlist: Array.isArray(parsed.wishlist)
+                ? parsed.wishlist.filter(w => w && typeof w.name === 'string').map(w => ({
+                    id: String(w.id || (Date.now() + Math.random())),
+                    name: w.name.slice(0, 90),
+                    amount: Math.max(0, Number(w.amount) || 0),
+                    priority: ['alta', 'media', 'bassa'].includes(w.priority) ? w.priority : 'media',
+                    month: /^\d{4}-\d{2}$/.test(w.month) ? w.month : '2026-12',
+                    done: !!w.done
+                  }))
+                : [],
+              theme: parsed.theme || 'dark'
+            };
+          }
+        }
+      } catch (e) {
+        console.warn('Impossibile leggere localStorage', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Salvataggio locale non riuscito: fai un backup JSON.');
+      }
+    }
+
+    function applyTheme() {
+      const root = document.documentElement;
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = state.theme === 'dark' || (state.theme === 'auto' && prefersDark);
+      root.classList.toggle('dark', isDark);
+      $('themeBtn').textContent = state.theme === 'dark' ? '🌙' : state.theme === 'light' ? '☀️' : '🌓';
+      $('themeBtn').title = state.theme === 'dark' ? 'Tema scuro' : state.theme === 'light' ? 'Tema chiaro' : 'Tema automatico';
+    }
+
+    function getMonths() {
+      const currentMonth = new Date().toLocaleDateString('sv').slice(0, 7);
+      const txMonths = state.tx.map(x => x[0].slice(0, 7));
+      const wishMonths = (state.wishlist || []).filter(w => w && /^\d{4}-\d{2}$/.test(w.month)).map(w => w.month);
+      return [...new Set([...txMonths, ...wishMonths, currentMonth])].sort().reverse();
+    }
+
+    function getLatestMonth() {
+      const ms = getMonths();
+      return ms[0] || new Date().toLocaleDateString('sv').slice(0, 7);
+    }
+
+    function switchTab(tabName) {
+      ['dashboard', 'grafici', 'movimenti', 'dati'].forEach(t => {
+        $('tab-' + t).classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.setAttribute('aria-selected', btn.dataset.tab === tabName ? 'true' : 'false');
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function openTxModal() {
+      $('txModal').classList.remove('hidden');
+      setTimeout(() => $('txAmount').focus(), 80);
+    }
+    function closeTxModal() {
+      $('txModal').classList.add('hidden');
+    }
+    $('addTxHeaderBtn').addEventListener('click', openTxModal);
+    $('closeTxModal').addEventListener('click', closeTxModal);
+    $('cancelTxModal').addEventListener('click', closeTxModal);
+    $('txModal').addEventListener('click', e => {
+      if (e.target === $('txModal')) closeTxModal();
+    });
+    $('confirmModal').addEventListener('click', e => {
+      if (e.target === $('confirmModal')) closeConfirm();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (!$('confirmModal').classList.contains('hidden')) closeConfirm();
+      else if (!$('txModal').classList.contains('hidden')) closeTxModal();
+    });
+
+    function renderPeriodSelect() {
+      const ms = getMonths();
+      const years = [...new Set(ms.map(k => k.slice(0, 4)))].sort().reverse();
+      const options = [
+        ...ms.map(k => `<option value="${k}">${esc(formatPeriodLabel(k))}</option>`),
+        ...years.map(y => `<option value="${y}">Anno ${y}</option>`),
+        '<option value="">Tutto il periodo</option>'
+      ];
+      $('periodSelect').innerHTML = options.join('');
+      const valid = new Set([...ms, ...years, '']);
+      if (!valid.has(activePeriod)) activePeriod = getLatestMonth();
+      $('periodSelect').value = activePeriod;
+    }
+
+    function rolloverWishlist() {
+      let changed = false;
+      state.wishlist = state.wishlist || [];
+      state.wishlist.forEach(w => {
+        if (!w.done && /^\d{4}-\d{2}$/.test(w.month) && w.month < activeMonth) {
+          w.month = activeMonth;
+          changed = true;
+        }
+      });
+      if (changed) saveState();
+    }
+
+    function renderDashboard() {
+      const ms = getMonths();
+      if (activePeriod.length === 7) activeMonth = activePeriod;
+      else if (activePeriod.length === 4) activeMonth = ms.find(m => m.startsWith(activePeriod)) || `${activePeriod}-01`;
+      else activeMonth = getLatestMonth();
+
+      rolloverWishlist();
+      renderWishlist();
+
+      const mTx = state.tx.filter(x => x[0].slice(0, 7) === activeMonth);
+      const inc = mTx.filter(x => x[1] > 0);
+      const out = mTx.filter(x => x[1] < 0);
+      const mIn = sumTx(inc);
+      const mOut = -sumTx(out);
+      const monthNet = mIn - mOut;
+
+      $('kpiIn').textContent = '+' + fmt(mIn);
+      $('kpiInCount').textContent = `${inc.length} ${inc.length === 1 ? 'entrata' : 'entrate'}`;
+      $('kpiOut').textContent = '-' + fmt(mOut);
+      $('kpiOutCount').textContent = `${out.length} ${out.length === 1 ? 'uscita' : 'uscite'}`;
+      $('kpiNet').textContent = (monthNet > 0 ? '+' : '') + fmt(monthNet);
+      $('kpiNet').className = 'mt-1 text-sm sm:text-base font-bold tabular ' + (monthNet < 0 ? 'text-brand-out dark:text-brand-outDark' : 'text-brand-in dark:text-brand-inDark');
+      $('kpiPeriodLabel').textContent = formatPeriodLabel(activeMonth);
+
+      const residualPct = mIn > 0 ? (monthNet / mIn) * 100 : 0;
+      const barPct = Math.max(0, Math.min(100, residualPct));
+      $('kpiResidualLabel').textContent = mIn > 0 ? `Residuo: ${residualPct.toFixed(1)}%` : (mOut > 0 ? 'Residuo: negativo' : 'Nessuna entrata');
+      $('kpiResidualLabel').className = 'shrink-0 text-sm font-bold tabular ' + (monthNet < 0 ? 'text-red-400' : 'text-emerald-400');
+      $('residualBar').style.width = `${barPct}%`;
+      $('residualBar').style.backgroundImage = monthNet < 0
+        ? 'linear-gradient(90deg,#e05268,#a855f7)'
+        : mIn > 0 && mOut / mIn >= .8
+          ? 'linear-gradient(90deg,#f59e0b,#a855f7)'
+          : 'linear-gradient(90deg,#25c79a,#8b5cf6)';
+
+      const checks = (state.p[activeMonth] = state.p[activeMonth] || {});
+
+      const spentFor = matcher => -sumTx(mTx.filter(x => x[1] < 0 && (matcher.test ? matcher.test(x[3]) : matcher.includes(x[2])))) || 0;
+      let totVar = 0;
+      $('varGrid').innerHTML = VARIABLE.map(([name, m]) => {
+        const val = spentFor(m);
+        totVar += val;
+        return `<div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 p-3 text-center">
+          <div class="font-bold text-sm truncate">${esc(name)}</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400 tabular mt-0.5">${fmt(val)}</div>
+        </div>`;
+      }).join('');
+      $('vs').textContent = `${VARIABLE.length} voci · ${fmt(totVar)}`;
+
+      const makeBtn = (name, info) => `
+        <button type="button" data-pay="${esc(name)}" aria-pressed="${!!checks[name]}" class="pay-btn rounded-xl p-3 text-center shadow-sm border flex flex-col items-center justify-center min-h-[68px]">
+          <span class="font-bold text-sm leading-tight">${esc(name)}</span>
+          <span class="text-[11px] opacity-95 mt-0.5">${checks[name] ? '✓ Pagato' : 'Non pagato'}</span>
+          <span class="text-[11px] opacity-85 tabular">${info}</span>
+        </button>`;
+
+      $('fixGrid').innerHTML = FIXED.map(([name, val]) => makeBtn(name, fmt(val))).join('');
+      const paidFix = FIXED.reduce((s, [n, v]) => s + (checks[n] ? v : 0), 0);
+      const totFix = FIXED.reduce((s, f) => s + f[1], 0);
+      $('fs').textContent = `Pagato ${fmt(paidFix)} di ${fmt(totFix)}`;
+
+      $('payGrid').innerHTML = PAYROLL.map(([name, re]) => {
+        const t = sumTx(mTx.filter(x => x[2] === 'Stipendio' && x[1] > 0 && re.test(x[3])));
+        return makeBtn(name, t ? fmt(t) : 'Nessun importo');
+      }).join('');
+      const paidPay = PAYROLL.filter(([n]) => checks[n]).length;
+      $('ps').textContent = `Pagati ${paidPay} su ${PAYROLL.length}`;
+    }
+
+    function renderWishlist() {
+      const items = (state.wishlist || [])
+        .filter(w => !w.done && w.month <= activeMonth)
+        .sort((a, b) => ({ alta: 0, media: 1, bassa: 2 }[a.priority] - ({ alta: 0, media: 1, bassa: 2 }[b.priority])) || a.name.localeCompare(b.name, 'it'));
+      $('wishlistCount').textContent = `${items.length} ${items.length === 1 ? 'desiderio' : 'desideri'}`;
+      const previewItems = items.slice(0, 3);
+      const wishIcon = name => {
+        const n = name.toLocaleLowerCase('it');
+        if (/telefon|iphone|cellular|smartphone/.test(n)) return '📱';
+        if (/computer|pc|portatil|laptop|tablet/.test(n)) return '💻';
+        if (/scarpe|vestit|giacca|borsa|abbigli/.test(n)) return '👟';
+        if (/viagg|vacanz|hotel|aereo/.test(n)) return '✈️';
+        if (/casa|mobile|divano|arred/.test(n)) return '🏠';
+        if (/orolog/.test(n)) return '⌚';
+        if (/tv|television|monitor/.test(n)) return '📺';
+        if (/auto|moto|scooter|bici/.test(n)) return '🚗';
+        if (/cuff|audio|auricol/.test(n)) return '🎧';
+        if (/profum|cosmetic|trucco/.test(n)) return '🧴';
+        return '🎁';
+      };
+      $('wishlistPreview').innerHTML = previewItems.map(w => `<div class="min-w-0 rounded-xl border border-violet-500/20 bg-violet-500/[0.07] px-2 py-2 text-center">
+        <div class="text-xl leading-7" aria-hidden="true">${wishIcon(w.name)}</div>
+        <p class="text-[10px] font-semibold text-slate-200 truncate mt-1" title="${esc(w.name)}">${esc(w.name)}</p>
+        <p class="text-[10px] text-violet-300 tabular truncate">${w.amount > 0 ? fmt(w.amount) : 'Da stimare'}</p>
+      </div>`).join('') || '<p class="col-span-3 text-xs text-slate-500">Nessun desiderio salvato.</p>';
+
+      const colors = {
+        alta: 'text-red-300 bg-red-500/10 border-red-500/25',
+        media: 'text-orange-300 bg-orange-500/10 border-orange-500/25',
+        bassa: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25'
+      };
+      $('wishlistList').innerHTML = items.map(w => `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-700 bg-[#191820] px-3 py-3">
+        <div class="min-w-0 flex-1"><p class="font-semibold text-sm break-words">${esc(w.name)}</p><p class="text-xs text-slate-400 mt-0.5">${w.amount > 0 ? fmt(w.amount) : 'Budget non indicato'} · ${esc(formatPeriodLabel(w.month))}</p></div>
+        <span class="text-[11px] font-semibold rounded-full border px-2 py-1 ${colors[w.priority] || colors.media}">${w.priority === 'alta' ? 'Alta' : w.priority === 'bassa' ? 'Bassa' : 'Media'}</span>
+        <div class="flex gap-1"><button type="button" data-wish-done="${esc(w.id)}" class="rounded-lg px-2.5 py-2 text-xs font-semibold bg-emerald-700/25 text-emerald-300">Acquistato</button><button type="button" data-wish-delete="${esc(w.id)}" aria-label="Elimina desiderio" class="rounded-lg border border-slate-700 px-2.5 py-2 text-xs text-red-300">×</button></div>
+      </div>`).join('') || '<p class="rounded-xl border border-dashed border-slate-700 px-3 py-4 text-center text-sm text-slate-500">Nessun desiderio in lista. Aggiungi qui ciò che vuoi acquistare quando il budget lo permetterà.</p>';
+    }
+
+    function addWishlistItem(e) {
+      if (e) e.preventDefault();
+      const nameEl = $('wishName');
+      const amountEl = $('wishAmount');
+      const name = nameEl.value.trim();
+      const rawAmount = amountEl.value.trim().replace(',', '.');
+      const amount = rawAmount === '' ? 0 : Number(rawAmount);
+      if (!name) { showToast('Scrivi il nome del desiderio prima di aggiungerlo.'); nameEl.focus(); return; }
+      if (!Number.isFinite(amount) || amount < 0) { showToast('Inserisci un budget valido.'); amountEl.focus(); return; }
+      const newId = (window.crypto && typeof window.crypto.randomUUID === 'function')
+        ? window.crypto.randomUUID()
+        : `wish-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
+      state.wishlist.push({ id: newId, name, amount, priority: $('wishPriority').value || 'media', month: activeMonth, done: false });
+      saveState();
+      $('wishlistForm').reset();
+      $('wishPriority').value = 'media';
+      renderWishlist();
+      showToast('Desiderio aggiunto alla lista.');
+    }
+    $('wishlistForm').addEventListener('submit', addWishlistItem);
+
+    $('wishlistList').addEventListener('click', e => {
+      const done = e.target.closest('[data-wish-done]');
+      const del = e.target.closest('[data-wish-delete]');
+      const id = done?.dataset.wishDone || del?.dataset.wishDelete;
+      if (!id) return;
+      const item = (state.wishlist || []).find(w => String(w.id) === String(id));
+      if (!item) return;
+      if (done) {
+        item.done = true;
+        item.completedMonth = activeMonth;
+        showToast('Desiderio segnato come acquistato. Ricordati di registrare la spesa in Nuovo movimento.');
+      } else {
+        state.wishlist = state.wishlist.filter(w => String(w.id) !== String(id));
+        showToast('Desiderio eliminato.');
+      }
+      saveState();
+      renderWishlist();
+    });
+
+    function handleCheckClick(list, detailsId) {
+      return e => {
+        const btn = e.target.closest('button[data-pay]');
+        if (!btn) return;
+        const name = btn.dataset.pay;
+        const checks = (state.p[activeMonth] = state.p[activeMonth] || {});
+        checks[name] = !checks[name];
+        saveState();
+        renderDashboard();
+        if (list.every(([n]) => checks[n])) $(detailsId).open = false;
+      };
+    }
+    $('fixGrid').addEventListener('click', handleCheckClick(FIXED, 'dfix'));
+    $('payGrid').addEventListener('click', handleCheckClick(PAYROLL, 'dpay'));
+
+    function renderCharts() {
+      const ms = getMonths().slice(0, 6);
+      if (!ms.length) {
+        $('monthlyChart').innerHTML = '<p class="text-sm text-slate-500">Nessun dato disponibile.</p>';
+        $('monthlyTableBody').innerHTML = '';
+      } else {
+        const rows = ms.map(k => {
+          const tx = state.tx.filter(x => x[0].startsWith(k));
+          const inc = sumTx(tx.filter(x => x[1] > 0));
+          const out = -sumTx(tx.filter(x => x[1] < 0));
+          return { k, inc, out, net: inc - out };
+        });
+        const maxVal = Math.max(1, ...rows.flatMap(r => [r.inc, r.out]));
+
+        $('monthlyChart').innerHTML = rows.map(r => {
+          const wIn = Math.min(100, (r.inc / maxVal) * 100).toFixed(1);
+          const wOut = Math.min(100, (r.out / maxVal) * 100).toFixed(1);
+          return `<div class="grid grid-cols-1 sm:grid-cols-[120px_1fr_110px] gap-1.5 sm:gap-3 items-center text-sm">
+            <span class="font-semibold truncate">${esc(formatPeriodLabel(r.k))}</span>
+            <div class="space-y-1.5">
+              <div class="h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="bar-fill h-full bg-brand-in dark:bg-brand-inDark rounded-full" style="width:${wIn}%" title="Entrate: ${fmt(r.inc)}"></div></div>
+              <div class="h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="bar-fill h-full bg-brand-out dark:bg-brand-outDark rounded-full" style="width:${wOut}%" title="Uscite: ${fmt(r.out)}"></div></div>
+            </div>
+            <span class="tabular text-xs font-bold sm:text-right ${r.net < 0 ? 'text-brand-out dark:text-brand-outDark' : 'text-brand-in dark:text-brand-inDark'}">${r.net > 0 ? '+' : ''}${fmt(r.net)}</span>
+          </div>`;
+        }).join('');
+
+        $('monthlyTableBody').innerHTML = rows.map(r => `
+          <tr class="border-b border-slate-100 dark:border-slate-800/70 last:border-0">
+            <td class="py-2 pr-2 font-medium">${esc(formatPeriodLabel(r.k))}</td>
+            <td class="py-2 px-2 text-right text-brand-in dark:text-brand-inDark">+${fmt(r.inc)}</td>
+            <td class="py-2 px-2 text-right text-brand-out dark:text-brand-outDark">-${fmt(r.out)}</td>
+            <td class="py-2 pl-2 text-right font-bold ${r.net < 0 ? 'text-brand-out dark:text-brand-outDark' : 'text-brand-in dark:text-brand-inDark'}">${r.net > 0 ? '+' : ''}${fmt(r.net)}</td>
+          </tr>`).join('');
+      }
+
+      const outTx = state.tx.filter(x => x[0].startsWith(activePeriod) && x[1] < 0);
+      const totals = {};
+      outTx.forEach(x => totals[x[2]] = (totals[x[2]] || 0) - x[1]);
+      const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+      const maxCat = Math.max(1, ...entries.map(([, v]) => v));
+      const isMonth = activePeriod.length === 7;
+
+      $('catBars').innerHTML = entries.map(([cat, val]) => {
+        const limit = isMonth && Number(state.b[cat]) > 0 ? Number(state.b[cat]) : 0;
+        const over = limit && val > limit;
+        const pct = Math.min(100, (val / (limit || maxCat)) * 100).toFixed(1);
+        return `<div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-sm truncate">${esc(cat)}</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-bold text-sm tabular">${fmt(val)}</span>
+              <input type="number" min="0" step="any" placeholder="limite" data-limit-cat="${esc(cat)}" value="${state.b[cat] || ''}" aria-label="Limite mensile ${esc(cat)}" class="w-24 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 tabular">
+            </div>
+          </div>
+          <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="bar-fill h-full rounded-full ${over ? 'bg-brand-out dark:bg-brand-outDark' : 'bg-brand'}" style="width:${pct}%"></div></div>
+          ${over ? `<p class="text-xs font-semibold text-brand-out dark:text-brand-outDark">⚠ Oltre il limite di ${fmt(val - limit)}</p>` : ''}
+        </div>`;
+      }).join('') || '<p class="text-sm text-slate-500">Nessuna spesa in questo periodo.</p>';
+    }
+
+    $('catBars').addEventListener('change', e => {
+      const cat = e.target.dataset.limitCat;
+      if (!cat) return;
+      const v = parseFloat(e.target.value);
+      if (v > 0) state.b[cat] = v;
+      else delete state.b[cat];
+      saveState();
+      renderCharts();
+    });
+
+    function renderCategoryOptions() {
+      const cats = [...new Set([...Object.values(CAT_MAP), ...state.tx.map(x => x[2])])].sort();
+      $('catList').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
+      const current = $('catFilter').value;
+      $('catFilter').innerHTML = '<option value="">Tutte le categorie</option>' + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      if (cats.includes(current)) $('catFilter').value = current;
+    }
+
+    function renderMovements() {
+      const q = $('searchInput').value.trim().toLowerCase();
+      const cf = $('catFilter').value;
+      const tf = $('typeFilter').value;
+
+      const filtered = state.tx
+        .map((x, idx) => ({ x, idx }))
+        .filter(({ x }) => x[0].startsWith(activePeriod))
+        .filter(({ x }) => !cf || x[2] === cf)
+        .filter(({ x }) => !tf || (tf === 'in' ? x[1] > 0 : x[1] < 0))
+        .filter(({ x }) => !q || (x[2] + ' ' + x[3] + ' ' + x[0]).toLowerCase().includes(q))
+        .sort((a, b) => b.x[0].localeCompare(a.x[0]) || b.idx - a.idx);
+
+      $('txCountLabel').textContent = `${filtered.length} ${filtered.length === 1 ? 'movimento' : 'movimenti'}`;
+      const net = sumTx(filtered.map(r => r.x));
+      $('txSumLabel').textContent = `Totale filtro: ${net > 0 ? '+' : ''}${fmt(net)}`;
+      $('undoBanner').classList.toggle('hidden', !undoItem);
+      if (undoItem) $('undoText').textContent = `Eliminato: ${undoItem[3] || undoItem[2]} (${fmt(undoItem[1])})`;
+
+      $('txList').innerHTML = filtered.map(({ x, idx }) => {
+        if (editIdx === idx) {
+          const isIn = x[1] > 0;
+          return `<div class="p-3.5 bg-slate-50 dark:bg-slate-900/60" data-edit-idx="${idx}">
+            <form class="edit-form grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <select name="t" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm">
+                <option value="-1" ${!isIn ? 'selected' : ''}>Uscita (-)</option>
+                <option value="1" ${isIn ? 'selected' : ''}>Entrata (+)</option>
+              </select>
+              <input name="a" type="number" min="0.001" step="0.001" value="${Math.abs(x[1])}" required class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm tabular">
+              <input name="c" list="catList" value="${esc(x[2])}" required class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm">
+              <input name="d" type="date" value="${x[0]}" required class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm">
+              <input name="n" value="${esc(x[3])}" placeholder="Descrizione" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm sm:col-span-2">
+              <div class="flex gap-2 sm:col-span-2 justify-end">
+                <button type="button" class="cancel-edit px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold">Annulla</button>
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-brand text-white text-xs font-semibold">Salva</button>
+              </div>
+            </form>
+          </div>`;
+        }
+        const dateIt = x[0].split('-').reverse().join('/');
+        return `<div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
+          <div class="min-w-0 flex-1">
+            <p class="font-semibold text-sm truncate">${esc(x[3] || x[2])}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${dateIt} · ${esc(x[2])}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-bold text-sm tabular ${x[1] > 0 ? 'text-brand-in dark:text-brand-inDark' : 'text-brand-out dark:text-brand-outDark'}">${x[1] > 0 ? '+' : ''}${fmt(x[1])}</span>
+            <button type="button" data-edit="${idx}" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Modifica">Modifica</button>
+            <button type="button" data-del="${idx}" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs text-brand-out dark:text-brand-outDark hover:bg-red-50 dark:hover:bg-red-950/40" aria-label="Elimina">×</button>
+          </div>
+        </div>`;
+      }).join('') || '<p class="p-6 text-center text-sm text-slate-500">Nessun movimento trovato con i filtri attuali.</p>';
+    }
+
+    $('txList').addEventListener('click', e => {
+      const editBtn = e.target.closest('button[data-edit]');
+      if (editBtn) { editIdx = +editBtn.dataset.edit; renderMovements(); return; }
+      if (e.target.classList.contains('cancel-edit')) { editIdx = null; renderMovements(); return; }
+      const delBtn = e.target.closest('button[data-del]');
+      if (delBtn) {
+        const idx = +delBtn.dataset.del;
+        undoItem = state.tx.splice(idx, 1)[0];
+        if (editIdx === idx) editIdx = null;
+        saveState();
+        renderAll();
+      }
+    });
+
+    $('txList').addEventListener('submit', e => {
+      if (!e.target.classList.contains('edit-form')) return;
+      e.preventDefault();
+      const idx = +e.target.closest('[data-edit-idx]').dataset.editIdx;
+      const fd = new FormData(e.target);
+      const amt = parseFloat(fd.get('a')) * parseInt(fd.get('t'), 10);
+      if (!Number.isFinite(amt) || amt === 0) return;
+      state.tx[idx] = [String(fd.get('d')), amt, normCat(fd.get('c')), String(fd.get('n')).trim()];
+      editIdx = null;
+      saveState();
+      renderAll();
+      showToast('Movimento aggiornato.');
+    });
+
+    $('undoBtn').addEventListener('click', () => {
+      if (!undoItem) return;
+      state.tx.push(undoItem);
+      undoItem = null;
+      saveState();
+      renderAll();
+      showToast('Eliminazione annullata.');
+    });
+
+    ['searchInput', 'catFilter', 'typeFilter'].forEach(id => {
+      $(id).addEventListener(id === 'searchInput' ? 'input' : 'change', renderMovements);
+    });
+
+    $('txDate').value = new Date().toLocaleDateString('sv');
+    $('txForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const amt = parseFloat($('txAmount').value) * parseInt($('txType').value, 10);
+      const date = $('txDate').value;
+      const cat = normCat($('txCat').value);
+      const note = $('txNote').value.trim();
+      if (!Number.isFinite(amt) || amt === 0) return;
+      state.tx.push([date, amt, cat, note]);
+      activePeriod = date.slice(0, 7);
+      activeMonth = activePeriod;
+      $('txAmount').value = '';
+      $('txNote').value = '';
+      saveState();
+      renderAll();
+      closeTxModal();
+      showToast('Movimento aggiunto.');
+    });
+
+    $('periodSelect').addEventListener('change', () => {
+      activePeriod = $('periodSelect').value;
+      if (activePeriod.length === 7) activeMonth = activePeriod;
+      else if (activePeriod.length === 4) activeMonth = getMonths().find(m => m.startsWith(activePeriod)) || getLatestMonth();
+      else activeMonth = getLatestMonth();
+      editIdx = null;
+      renderAll();
+    });
+
+    $('themeBtn').addEventListener('click', () => {
+      state.theme = state.theme === 'auto' ? 'dark' : state.theme === 'dark' ? 'light' : 'auto';
+      applyTheme();
+      saveState();
+    });
+
+    function parseCsv(text) {
+      const rows = []; let r = [], f = '', q = false;
+      const sep = text.split('\n')[0].includes(';') ? ';' : ',';
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (q) {
+          if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+          else f += c;
+        } else if (c === '"') q = true;
+        else if (c === sep) { r.push(f); f = ''; }
+        else if (c === '\n') { r.push(f); rows.push(r); r = []; f = ''; }
+        else if (c !== '\r') f += c;
+      }
+      if (f || r.length) { r.push(f); rows.push(r); }
+      return rows;
+    }
+
+    $('expCsvBtn').addEventListener('click', () => {
+      const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+      const csv = 'date,account,category,amount,currency,converted amount,currency,description\n' +
+        state.tx.map(x => [x[0].split('-').reverse().join('/'), 'Contanti', q(x[2]), x[1], 'TND', x[1], 'TND', q(x[3])].join(',')).join('\n');
+      downloadFile(`cassa-di-casa-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8');
+      showToast('CSV scaricato.');
+    });
+
+    $('expJsonBtn').addEventListener('click', () => {
+      const payload = { version: 2, exportedAt: new Date().toISOString(), tx: state.tx, b: state.b, p: state.p, wishlist: state.wishlist || [] };
+      downloadFile(`cassa-di-casa-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2), 'application/json');
+      showToast('Backup JSON completo scaricato.');
+    });
+
+    $('impCsv').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const rows = parseCsv((await file.text()).replace(/^\uFEFF/, '')).slice(1);
+      const imported = rows.map(r => {
+        const rawDate = (r[0] || '').trim();
+        const parts = rawDate.includes('/') ? rawDate.split('/') : rawDate.split('-');
+        const date = parts.length === 3
+          ? (rawDate.includes('/') ? `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}` : rawDate)
+          : '';
+        let n = String(r[5] ?? r[3] ?? '').replace(/[\s\u00a0]/g, '');
+        n = /,\d{1,2}$/.test(n) ? n.replace(/\./g, '').replace(',', '.') : n.replace(/,/g, '');
+        const cat = normCat(r[2]);
+        const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date));
+        return (validDate && n && Number.isFinite(+n))
+          ? [date, +n, cat, String(r[7] || '').trim()]
+          : null;
+      }).filter(Boolean);
+      e.target.value = '';
+      if (!imported.length) { showToast('Nessun movimento valido trovato nel CSV.'); return; }
+      const merge = $('mergeMode').checked;
+      const apply = () => {
+        state.tx = merge ? state.tx.concat(imported) : imported;
+        undoItem = null; editIdx = null; saveState(); renderAll();
+        $('dataMsg').textContent = `${imported.length} movimenti ${merge ? 'aggiunti' : 'importati'} da CSV.`;
+        showToast($('dataMsg').textContent);
+      };
+      if (merge) apply();
+      else showConfirm(`Sostituire i ${state.tx.length} movimenti attuali con ${imported.length} del CSV?`, apply);
+    });
+
+    $('impJson').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!data || !Array.isArray(data.tx)) throw new Error();
+        const clean = data.tx
+          .filter(r => Array.isArray(r) && r.length >= 3 && /^\d{4}-\d{2}-\d{2}$/.test(r[0]) && Number.isFinite(+r[1]))
+          .map(r => [r[0], +r[1], normCat(r[2]), String(r[3] || '')]);
+        if (!clean.length) throw new Error();
+        const merge = $('mergeMode').checked;
+        const apply = () => {
+          state.tx = merge ? state.tx.concat(clean) : clean;
+          if (!merge) { state.b = data.b || {}; state.p = data.p || {}; state.wishlist = Array.isArray(data.wishlist) ? data.wishlist : []; }
+          else {
+            state.b = Object.assign({}, data.b || {}, state.b);
+            state.p = Object.assign({}, data.p || {}, state.p);
+            state.wishlist = (state.wishlist || []).concat(Array.isArray(data.wishlist) ? data.wishlist : []);
+          }
+          undoItem = null; editIdx = null; saveState(); renderAll();
+          $('dataMsg').textContent = `Backup JSON ${merge ? 'unito' : 'ripristinato'} (${clean.length} movimenti).`;
+          showToast($('dataMsg').textContent);
+        };
+        if (merge) apply();
+        else showConfirm(`Sostituire i dati attuali con il backup JSON (${clean.length} movimenti)?`, apply);
+      } catch (err) {
+        showToast('File JSON non valido.');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    $('resetBtn').addEventListener('click', () => {
+      showConfirm('Ripristinare i dati iniziali OLD + NEW e rimuovere modifiche/limiti locali?', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = {
+          tx: OLD.concat(NEW).map(x => [x[0], +x[1], normCat(x[2]), String(x[3] || '')]),
+          b: {}, p: {}, wishlist: [], theme: state.theme
+        };
+        undoItem = null; editIdx = null;
+        activePeriod = getLatestMonth(); activeMonth = activePeriod;
+        saveState(); renderAll();
+        showToast('Dati iniziali ripristinati.');
+      });
+    });
+
+    function renderAll() {
+      renderPeriodSelect();
+      renderCategoryOptions();
+      renderDashboard();
+      renderCharts();
+      renderMovements();
+    }
+
+    loadState();
+    applyTheme();
+    activePeriod = getLatestMonth();
+    activeMonth = activePeriod;
+    renderAll();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
