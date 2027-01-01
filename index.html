@@ -794,6 +794,7 @@
       }
 
       renderWishlist();
+      syncPaymentChecks();
       const mTx = state.tx.filter(x => x[0].slice(0, 7) === activeMonth);
       const inc = mTx.filter(x => x[1] > 0);
       const out = mTx.filter(x => x[1] < 0);
@@ -938,20 +939,49 @@
       saveState(); renderWishlist();
     });
 
-    function handleCheckClick(list, detailsId) {
+    // Collega le spunte ai movimenti reali: il movimento manuale viene riconosciuto
+    // dal nome nella descrizione; se manca, la spunta crea un movimento automatico.
+    function paymentMatcher(name, list) {
+      const entry = list.find(x => x[0] === name);
+      return entry && entry[2] instanceof RegExp ? entry[2] : new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    }
+    function syncPaymentChecks() {
+      const checks = state.p[activeMonth] = state.p[activeMonth] || {};
+      for (const [name] of FIXED) {
+        const re = paymentMatcher(name, FIXED);
+        checks[name] = state.tx.some(x => x[0].slice(0,7) === activeMonth && x[1] < 0 && re.test(String(x[3] || '')));
+      }
+      for (const [name] of PAYROLL) {
+        const re = paymentMatcher(name, PAYROLL);
+        checks[name] = state.tx.some(x => x[0].slice(0,7) === activeMonth && x[1] > 0 && re.test(String(x[3] || '')));
+      }
+    }
+    function handleCheckClick(list, detailsId, kind) {
       return e => {
         const btn = e.target.closest('button[data-pay]');
         if (!btn) return;
         const name = btn.dataset.pay;
+        const entry = list.find(x => x[0] === name);
+        if (!entry) return;
+        const re = paymentMatcher(name, list);
         const checks = (state.p[activeMonth] = state.p[activeMonth] || {});
-        checks[name] = !checks[name];
+        const matches = state.tx.filter(x => x[0].slice(0,7) === activeMonth && (kind === 'fixed' ? x[1] < 0 : x[1] > 0) && re.test(String(x[3] || '')));
+        if (matches.length) {
+          // Movimento già inserito manualmente: la spunta lo riconosce, non lo duplica.
+          checks[name] = true;
+        } else {
+          const amount = Number(entry[1]);
+          const date = `${activeMonth}-01`;
+          state.tx.push([date, kind === 'fixed' ? -amount : amount, kind === 'fixed' ? 'Spese fisse' : 'Stipendio', `AUTO: ${name}`]);
+          checks[name] = true;
+        }
         saveState();
-        renderDashboard();
+        renderAll();
         if (list.every(([n]) => checks[n])) $(detailsId).open = false;
       };
     }
-    $('fixGrid').addEventListener('click', handleCheckClick(FIXED, 'dfix'));
-    $('payGrid').addEventListener('click', handleCheckClick(PAYROLL, 'dpay'));
+    $('fixGrid').addEventListener('click', handleCheckClick(FIXED, 'dfix', 'fixed'));
+    $('payGrid').addEventListener('click', handleCheckClick(PAYROLL, 'dpay', 'payroll'));
     $('varGrid').addEventListener('click', e => {
       const btn = e.target.closest('[data-var-toggle]');
       if (!btn) return;
