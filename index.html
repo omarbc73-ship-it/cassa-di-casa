@@ -558,7 +558,30 @@
   <!-- Datalist condiviso per autocomplete categorie -->
   <datalist id="catList"></datalist>
 
+  <!-- Se Supabase non si carica, impedisce il submit HTML che ricaricherebbe la pagina. -->
+  <script>
+    (function () {
+      const form = document.getElementById('authForm');
+      if (!form) return;
+      form.addEventListener('submit', function (event) {
+        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+          event.preventDefault();
+          const message = document.getElementById('authMessage');
+          if (message) {
+            message.textContent = 'Il servizio di accesso non è stato caricato. Controlla la connessione e ricarica la pagina.';
+            message.className = 'mt-4 min-h-5 text-sm text-rose-300';
+          }
+        }
+      }, true);
+    })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // CDN alternativo: viene richiesto solo se jsDelivr non ha caricato Supabase.
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+      document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');
+    }
+  </script>
   <script>
     // Dati storici OLD e NEW pre-caricati
     const OLD = [
@@ -654,6 +677,9 @@
     // Chiave publishable pubblica: la protezione dei dati è affidata alle policy RLS del database.
     const SUPABASE_URL = 'https://vuuzeiwyyjvdnjtytgqm.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_nWSoLJNTHWkkxdp7X6HEhQ_l_RsNble';
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+      throw new Error('Libreria Supabase non disponibile: verifica la connessione ai CDN.');
+    }
     const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
     let cloudUser = null, cloudReady = false, cloudTimer = null, authMode = document.getElementById('authForm').dataset.mode || 'login', cloudLoading = false;
 
@@ -683,6 +709,8 @@
 
     async function activateCloudSession(session) {
       if (!session || !session.user) return;
+      // Evita due sincronizzazioni contemporanee per lo stesso evento SIGNED_IN.
+      if (cloudLoading && cloudUser && cloudUser.id === session.user.id) return;
       cloudLoading = true; cloudUser = session.user; cloudReady = false;
       authMessage('Caricamento dei dati…');
       try {
@@ -1460,10 +1488,10 @@
         const date = parts.length === 3
           ? (rawDate.includes('/') ? `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}` : rawDate)
           : '';
-        let n = String(r[5] ?? r[3] ?? '').replace(/[\\s\\u00a0]/g, '');
-        n = /,\\d{1,2}$/.test(n) ? n.replace(/\\./g, '').replace(',', '.') : n.replace(/,/g, '');
+        let n = String(r[5] ?? r[3] ?? '').replace(/[\s\u00a0]/g, '');
+        n = /,\d{1,2}$/.test(n) ? n.replace(/\./g, '').replace(',', '.') : n.replace(/,/g, '');
         const cat = normCat(r[2]);
-        const validDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && !Number.isNaN(Date.parse(date));
+        const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date));
         return (validDate && n && Number.isFinite(+n))
           ? [date, +n, cat, String(r[7] || '').trim()]
           : null;
