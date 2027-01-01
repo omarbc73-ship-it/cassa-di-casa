@@ -209,6 +209,21 @@
   </style>
 </head>
 <body class="bg-surface-light text-slate-900 dark:bg-surface-dark dark:text-slate-100 antialiased min-h-screen transition-colors">
+  <section id="authGate" class="fixed inset-0 z-[100] flex items-center justify-center bg-[#08080d] px-4 py-8" aria-label="Accesso a Cassa di casa">
+    <div class="w-full max-w-md rounded-3xl border border-violet-400/20 bg-[#14121b] p-6 shadow-2xl">
+      <div class="mb-5 flex items-center gap-3"><div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-600 text-xl font-bold text-white">C</div><div><h2 class="text-xl font-bold text-white">Cassa di casa</h2><p class="text-sm text-slate-400">Accesso sicuro e sincronizzazione online</p></div></div>
+      <p class="mb-4 text-sm text-slate-300">Accedi con il tuo account oppure creane uno. I tuoi dati saranno associati al tuo account.</p>
+      <form id="authForm" class="space-y-3">
+        <label class="block text-sm font-medium text-slate-200">Email<input id="authEmail" type="email" autocomplete="email" required class="mt-1 w-full rounded-xl border border-slate-700 bg-[#09090d] px-3 py-3 text-white" placeholder="nome@email.com"></label>
+        <label class="block text-sm font-medium text-slate-200">Password<input id="authPassword" type="password" autocomplete="current-password" minlength="6" required class="mt-1 w-full rounded-xl border border-slate-700 bg-[#09090d] px-3 py-3 text-white" placeholder="Almeno 6 caratteri"></label>
+        <button id="authSubmit" type="submit" class="w-full rounded-xl bg-violet-600 px-4 py-3 font-bold text-white hover:bg-violet-500">Accedi</button>
+      </form>
+      <button id="authModeBtn" type="button" class="mt-3 w-full rounded-xl border border-slate-700 px-4 py-3 text-sm font-semibold text-violet-200">Non hai un account? Registrati</button>
+      <p id="authMessage" role="status" class="mt-4 min-h-5 text-sm text-slate-300"></p>
+      <p class="mt-3 text-xs leading-relaxed text-slate-500">La prima sincronizzazione trasferisce nel tuo account i dati già presenti su questo dispositivo. Il salvataggio locale resta attivo come copia di sicurezza.</p>
+    </div>
+  </section>
+  <div id="cloudBadge" class="fixed bottom-20 right-3 z-40 hidden rounded-full border border-emerald-500/30 bg-slate-950/90 px-3 py-1.5 text-xs text-emerald-300 shadow-lg">☁︎ Sincronizzato</div>
 
   <!-- Header fisso stile app -->
   <header class="sticky top-0 z-30 bg-surface-cardLight/90 dark:bg-surface-cardDark/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
@@ -227,6 +242,7 @@
           <span class="hidden sm:inline">Nuovo movimento</span>
         </button>
         <select id="periodSelect" aria-label="Periodo selezionato" class="text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-brand/40"></select>
+        <button type="button" id="cloudAccountBtn" aria-label="Esci dall’account" title="Esci dall’account" class="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm" onclick="signOutCloud()">⇥</button>
         <button type="button" id="themeBtn" aria-label="Cambia tema" class="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-sm" title="Cambia tema">
           🌓
         </button>
@@ -522,6 +538,7 @@
   <!-- Datalist condiviso per autocomplete categorie -->
   <datalist id="catList"></datalist>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     // Dati storici OLD e NEW pre-caricati
     const OLD = [
@@ -614,6 +631,97 @@
     ];
 
     const STORAGE_KEY = 'cassa-app-v1';
+    // Chiave publishable pubblica: la protezione dei dati è affidata alle policy RLS del database.
+    const SUPABASE_URL = 'https://vuuzeiwyyjvdnjtytgqm.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_nWSoLJNTHWkkxdp7X6HEhQ_l_RsNble';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    let cloudUser = null, cloudReady = false, cloudTimer = null, authMode = 'login', cloudLoading = false;
+
+    function authMessage(message, isError=false) {
+      const el = document.getElementById('authMessage'); if (el) { el.textContent = message; el.className = 'mt-4 min-h-5 text-sm ' + (isError ? 'text-rose-300' : 'text-emerald-300'); }
+    }
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.getElementById('authSubmit').textContent = mode === 'signup' ? 'Crea account' : 'Accedi';
+      document.getElementById('authModeBtn').textContent = mode === 'signup' ? 'Hai già un account? Accedi' : 'Non hai un account? Registrati';
+      document.getElementById('authPassword').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+      authMessage('');
+    }
+    document.getElementById('authModeBtn').addEventListener('click', () => setAuthMode(authMode === 'login' ? 'signup' : 'login'));
+    document.getElementById('authForm').addEventListener('submit', async e => {
+      e.preventDefault(); const email = document.getElementById('authEmail').value.trim(); const password = document.getElementById('authPassword').value;
+      const btn = document.getElementById('authSubmit'); btn.disabled = true; btn.textContent = 'Attendere…';
+      try {
+        const result = authMode === 'signup'
+          ? await supabase.auth.signUp({ email, password })
+          : await supabase.auth.signInWithPassword({ email, password });
+        if (result.error) throw result.error;
+        if (authMode === 'signup' && !result.data.session) authMessage('Account creato. Controlla la tua email per confermare l’indirizzo, poi accedi.');
+        else if (result.data.session) await activateCloudSession(result.data.session);
+      } catch (err) { authMessage(err.message || 'Accesso non riuscito.', true); }
+      finally { btn.disabled = false; btn.textContent = authMode === 'signup' ? 'Crea account' : 'Accedi'; }
+    });
+
+    async function activateCloudSession(session) {
+      if (!session || !session.user) return;
+      cloudLoading = true; cloudUser = session.user; cloudReady = false;
+      authMessage('Caricamento dei dati…');
+      try {
+        const { data, error } = await supabase.from('app_settings').select('preferences').eq('user_id', cloudUser.id).maybeSingle();
+        if (error) throw error;
+        const remoteState = data && data.preferences && data.preferences.app_state;
+        if (remoteState && Array.isArray(remoteState.tx)) {
+          // Prima di usare lo stato remoto, conserva una copia locale non sovrascrivibile.
+          const localSnapshot = localStorage.getItem(STORAGE_KEY);
+          if (localSnapshot) {
+            const backupKey = 'cassa-app-local-backup-' + new Date().toISOString().slice(0,10);
+            if (!localStorage.getItem(backupKey)) localStorage.setItem(backupKey, localSnapshot);
+          }
+          state = normalizeCloudState(remoteState);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          showToast('Dati caricati da Supabase. Copia locale precedente conservata.');
+        } else {
+          // Primo accesso: conserva e trasferisce i dati locali/storici già caricati.
+          await persistCloudState(true);
+          showToast('Dati di questo dispositivo copiati su Supabase.');
+        }
+        cloudReady = true;
+        document.getElementById('authGate').classList.add('hidden');
+        document.getElementById('cloudBadge').classList.remove('hidden');
+        renderAll(); applyTheme();
+      } catch (err) {
+        cloudUser = null; cloudReady = false;
+        authMessage('Connessione ai dati non riuscita: ' + (err.message || 'errore sconosciuto'), true);
+        await supabase.auth.signOut();
+      } finally { cloudLoading = false; }
+    }
+    function normalizeCloudState(value) {
+      const tx = Array.isArray(value.tx) ? value.tx.filter(r => Array.isArray(r) && r.length >= 3 && /^\d{4}-\d{2}-\d{2}$/.test(r[0]) && Number.isFinite(+r[1])).map(r => [r[0], +r[1], normCat(r[2]), String(r[3] || '')]) : [];
+      return { tx, b: value.b && typeof value.b === 'object' ? value.b : {}, p: value.p && typeof value.p === 'object' ? value.p : {}, wishlist: Array.isArray(value.wishlist) ? value.wishlist : [], theme: value.theme || 'dark' };
+    }
+    async function persistCloudState(showStatus=false) {
+      if (!cloudUser) return;
+      const { error } = await supabase.from('app_settings').upsert({ user_id: cloudUser.id, currency_code: 'TND', preferences: { app_state: state, app_name: 'Cassa di casa', schema_version: 1 }, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+      if (error) throw error;
+      const badge = document.getElementById('cloudBadge'); if (badge) { badge.textContent = '☁︎ Sincronizzato'; badge.classList.remove('text-rose-300'); badge.classList.add('text-emerald-300'); }
+      if (showStatus) showToast('Dati salvati su Supabase.');
+    }
+    function scheduleCloudSave() {
+      if (!cloudReady || !cloudUser || cloudLoading) return;
+      const badge = document.getElementById('cloudBadge'); if (badge) { badge.textContent = '☁︎ Salvataggio…'; badge.classList.remove('text-emerald-300'); }
+      clearTimeout(cloudTimer); cloudTimer = setTimeout(async () => {
+        try { await persistCloudState(); } catch (err) { const b=document.getElementById('cloudBadge'); if(b){b.textContent='☁︎ Errore sync';b.classList.add('text-rose-300');} showToast('Errore sincronizzazione: controlla la connessione.'); console.error(err); }
+      }, 650);
+    }
+    window.signOutCloud = async function signOutCloud() { await supabase.auth.signOut(); cloudUser = null; cloudReady = false; document.getElementById('authGate').classList.remove('hidden'); document.getElementById('cloudBadge').classList.add('hidden'); authMessage('Sei uscito. Accedi per continuare.'); }
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') { cloudUser = null; cloudReady = false; document.getElementById('authGate').classList.remove('hidden'); document.getElementById('cloudBadge').classList.add('hidden'); }
+      else if (event === 'SIGNED_IN' && session && (!cloudUser || cloudUser.id !== session.user.id) && !cloudLoading) setTimeout(() => activateCloudSession(session), 0);
+    });
+    window.addEventListener('DOMContentLoaded', async () => {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) await activateCloudSession(data.session);
+    });
     const $ = id => document.getElementById(id);
 
     const PAYROLL = [
@@ -752,6 +860,7 @@
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        scheduleCloudSave();
       } catch (e) {
         showToast('Salvataggio locale non riuscito: fai un backup JSON.');
       }
