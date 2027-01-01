@@ -164,6 +164,48 @@
       #tab-dashboard > .grid.grid-cols-3 > div { padding:10px 8px !important; }
       #kpiNet, #kpiOut, #kpiIn { font-size:12px !important; }
     }
+
+    /* Tema chiaro: override esplicito delle superfici scure del tema racing. */
+    html:not(.dark) body { background:#f1f3f8 !important; background-image:none !important; color:#20202a !important; }
+    html:not(.dark) header { background:rgba(255,255,255,.96) !important; border-color:#d9dce5 !important; }
+    html:not(.dark) #tab-dashboard > .bg-surface-cardLight,
+    html:not(.dark) #tab-dashboard > .flex.bg-surface-cardLight,
+    html:not(.dark) #tab-dashboard details,
+    html:not(.dark) #tab-dashboard .grid > div,
+    html:not(.dark) #tab-grafici > div,
+    html:not(.dark) #tab-movimenti > div,
+    html:not(.dark) #tab-dati > div,
+    html:not(.dark) .bg-surface-cardLight { background:#fff !important; border-color:#dfe2ea !important; color:#242431 !important; }
+    html:not(.dark) #tab-dashboard details summary, html:not(.dark) .text-slate-100, html:not(.dark) h1, html:not(.dark) h2 { color:#242431 !important; }
+    html:not(.dark) #themeBtn, html:not(.dark) #periodSelect, html:not(.dark) input, html:not(.dark) select, html:not(.dark) textarea { background:#fff !important; color:#242431 !important; border-color:#cbd0dc !important; color-scheme:light; }
+    html:not(.dark) #wishlistForm input, html:not(.dark) #wishlistForm select { background:#f7f8fb !important; color:#242431 !important; }
+    html:not(.dark) #wishlistList > div { background:#f7f8fb !important; color:#242431 !important; border-color:#d9dce5 !important; }
+    html:not(.dark) .podium-card { color:#fff !important; }
+    html:not(.dark) .tab-btn { color:#626579 !important; }
+    html:not(.dark) .tab-btn[aria-selected="true"] { color:#6842bd !important; background:#eee8ff !important; }
+    @media (max-width:600px) {
+      body { overflow-x:hidden; padding-bottom:76px; }
+      header .max-w-4xl { padding-left:10px !important; padding-right:10px !important; gap:6px !important; }
+      header h1 { font-size:15px !important; }
+      #addTxHeaderBtn { padding:8px 10px !important; }
+      #periodSelect { max-width:112px; min-width:0; font-size:12px !important; padding:8px 5px !important; }
+      #themeBtn { flex:0 0 36px; padding:7px !important; }
+      main.max-w-4xl { width:100%; padding-top:14px !important; padding-left:10px !important; padding-right:10px !important; }
+      #wishlistPreview { gap:5px; }
+      .podium-card { padding-left:3px; padding-right:3px; min-height:96px; }
+      .podium-card.first { min-height:118px; }
+      .podium-card.second { min-height:106px; }
+      .podium-rank-label { font-size:6px; }
+      #wishlistForm { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+      #wishName, #addWishBtn, #cancelWishEditBtn { grid-column:1 / -1; }
+      #txModal > div { max-height:calc(100dvh - 24px); overflow-y:auto; padding:16px !important; }
+      #txForm { grid-template-columns:minmax(0,1fr); }
+      #txForm > * { min-width:0; width:100%; }
+      #tab-dashboard > .grid.grid-cols-3 { gap:6px !important; }
+      #tab-dashboard > .grid.grid-cols-3 > div { padding:9px 6px !important; min-width:0; }
+      #kpiNet, #kpiOut, #kpiIn { font-size:11px !important; overflow-wrap:anywhere; }
+      nav[aria-label="Navigazione mobile"] { padding-bottom:max(6px, env(safe-area-inset-bottom)); }
+    }
   </style>
 </head>
 <body class="bg-surface-light text-slate-900 dark:bg-surface-dark dark:text-slate-100 antialiased min-h-screen transition-colors">
@@ -302,7 +344,7 @@
             <select id="wishIcon" aria-label="Icona del desiderio" title="Scegli l'icona del desiderio" class="rounded-xl border border-slate-700 bg-[#191820] px-3 py-2.5 text-base text-white">
               <option value="🎁" selected>🎁 Regalo</option><option value="📱">📱 Telefono</option><option value="💻">💻 Computer</option><option value="👟">👟 Scarpe</option><option value="✈️">✈️ Viaggio</option><option value="🏠">🏠 Casa</option><option value="⌚">⌚ Orologio</option><option value="📺">📺 TV</option><option value="🚗">🚗 Auto</option><option value="🎧">🎧 Audio</option><option value="🧴">🧴 Cura</option><option value="⚽">⚽ Sport</option>
             </select>
-            <button id="addWishBtn" type="button" class="rounded-xl bg-violet-600 hover:bg-violet-500 active:bg-violet-700 px-4 py-3 text-sm font-bold text-white min-h-[44px] cursor-pointer">＋ Aggiungi desiderio</button>
+            <button id="addWishBtn" type="button" class="rounded-xl bg-violet-600 hover:bg-violet-500 active:bg-violet-700 px-4 py-3 text-sm font-bold text-white min-h-[44px] cursor-pointer">＋ Aggiungi desiderio</button><button id="cancelWishEditBtn" type="button" class="hidden rounded-xl border border-slate-600 px-3 py-3 text-sm font-semibold text-slate-200 min-h-[44px]">Annulla</button>
           </form>
           <div id="wishlistList" class="space-y-2" aria-live="polite"></div>
         </div>
@@ -436,7 +478,7 @@
           <option value="1">Entrata (+)</option>
         </select>
         <input id="txAmount" type="number" min="0.001" step="0.001" placeholder="Importo in TND" required class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm tabular">
-        <input id="txCat" list="catList" placeholder="Categoria" required class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm">
+        <select id="txCat" required aria-label="Categoria della spesa" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm"><option value="">Scegli categoria…</option></select>
         <input id="txDate" type="date" required class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm">
         <input id="txNote" placeholder="Descrizione (es. Carrefour, Stipendio...)" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm sm:col-span-2">
         <div class="sm:col-span-2 flex justify-end gap-2 pt-1">
@@ -678,6 +720,7 @@
     let editIdx = null;
     let activePeriod = '2026-12';
     let activeMonth = '2026-12';
+    let editingWishId = null;
 
     function loadState() {
       try {
@@ -898,7 +941,8 @@
       $('wishlistList').innerHTML = items.map(w => `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border ${w.done ? 'border-emerald-500/30 bg-emerald-950/20' : 'border-slate-700 bg-[#191820]'} px-3 py-3">
         <div class="min-w-0 flex-1"><p class="font-semibold text-sm break-words">${esc(w.name)}</p><p class="text-xs text-slate-400 mt-0.5">${w.amount > 0 ? fmt(w.amount) : 'Budget non indicato'} · ${esc(formatPeriodLabel(w.month))}</p></div>
         <span class="text-[11px] font-semibold rounded-full border px-2 py-1 ${colors[w.priority] || colors.media}">${w.priority === 'alta' ? 'Alta' : w.priority === 'bassa' ? 'Bassa' : 'Media'}</span>
-        ${w.done ? '<span class="text-xs font-bold text-emerald-300">🎆 Acquistato questo mese</span>' : `<div class="flex gap-1"><button type="button" data-wish-done="${esc(w.id)}" class="rounded-lg px-2.5 py-2 text-xs font-semibold bg-emerald-700/25 text-emerald-300">Acquistato</button><button type="button" data-wish-delete="${esc(w.id)}" aria-label="Elimina desiderio" class="rounded-lg border border-slate-700 px-2.5 py-2 text-xs text-red-300">×</button></div>`}
+        <button type="button" data-wish-edit="${esc(w.id)}" aria-label="Modifica desiderio" title="Modifica" class="rounded-lg border border-violet-500/40 px-2.5 py-2 text-xs text-violet-200">✎</button>
+        ${w.done ? '<span class="text-xs font-bold text-emerald-300">🎆 Acquistato questo mese</span>' : `<div class="flex gap-1 flex-wrap"><button type="button" data-wish-done="${esc(w.id)}" class="rounded-lg px-2.5 py-2 text-xs font-semibold bg-emerald-700/25 text-emerald-300">Acquistato</button><button type="button" data-wish-delete="${esc(w.id)}" aria-label="Elimina desiderio" class="rounded-lg border border-slate-700 px-2.5 py-2 text-xs text-red-300">×</button></div>`}
       </div>`).join('') || '<p class="rounded-xl border border-dashed border-slate-700 px-3 py-4 text-center text-sm text-slate-500">Nessun desiderio in lista. Aggiungi qui ciò che vuoi acquistare quando il budget lo permetterà.</p>';
     }
 
@@ -914,26 +958,46 @@
       state.wishlist = Array.isArray(state.wishlist) ? state.wishlist : [];
       const newId = (window.crypto && typeof window.crypto.randomUUID === 'function')
         ? window.crypto.randomUUID() : `wish-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
-      state.wishlist.push({ id: newId, name, amount, priority: $('wishPriority').value || 'media', icon: $('wishIcon').value || '🎁', month: activeMonth, done: false });
+      const fields = { name, amount, priority: $('wishPriority').value || 'media', icon: $('wishIcon').value || '🎁' };
+      if (editingWishId) {
+        const existing = state.wishlist.find(w => String(w.id) === String(editingWishId));
+        if (existing) Object.assign(existing, fields);
+        editingWishId = null;
+        $('addWishBtn').textContent = '＋ Aggiungi desiderio';
+        $('cancelWishEditBtn').classList.add('hidden');
+        showToast('Desiderio modificato.');
+      } else {
+        state.wishlist.push({ id: newId, ...fields, month: activeMonth, done: false });
+        showToast('Desiderio aggiunto alla lista.');
+      }
       saveState();
       $('wishlistForm').reset();
       $('wishPriority').value = 'media';
       $('wishIcon').value = '🎁';
       renderWishlist();
-      showToast('Desiderio aggiunto alla lista.');
     }
     // Il pulsante usa un click esplicito (affidabile anche su Safari/iPhone); Enter nel campo
     // continua a funzionare tramite submit del form. Evita doppi inserimenti.
     $('addWishBtn').addEventListener('click', addWishlistItem);
     $('wishlistForm').addEventListener('submit', e => { e.preventDefault(); addWishlistItem(); });
+    $('cancelWishEditBtn').addEventListener('click', () => { editingWishId = null; $('wishlistForm').reset(); $('wishPriority').value='media'; $('wishIcon').value='🎁'; $('addWishBtn').textContent='＋ Aggiungi desiderio'; $('cancelWishEditBtn').classList.add('hidden'); });
 
     $('wishlistList').addEventListener('click', e => {
       const done = e.target.closest('[data-wish-done]');
       const del = e.target.closest('[data-wish-delete]');
-      const id = done?.dataset.wishDone || del?.dataset.wishDelete;
+      const edit = e.target.closest('[data-wish-edit]');
+      const id = done?.dataset.wishDone || del?.dataset.wishDelete || edit?.dataset.wishEdit;
       if (!id) return;
       const item = (state.wishlist || []).find(w => String(w.id) === String(id));
       if (!item) return;
+      if (edit) {
+        editingWishId = item.id;
+        $('wishName').value = item.name; $('wishAmount').value = item.amount || '';
+        $('wishPriority').value = item.priority || 'media'; $('wishIcon').value = item.icon || '🎁';
+        $('addWishBtn').textContent = '✓ Salva modifica'; $('cancelWishEditBtn').classList.remove('hidden');
+        $('wishName').focus(); $('dwish').open = true;
+        return;
+      }
       if (done) { item.done = true; item.completedMonth = activeMonth; showToast('Desiderio segnato come acquistato. Registra la spesa anche in Nuovo movimento per aggiornare il bilancio.'); }
       else { state.wishlist = state.wishlist.filter(w => String(w.id) !== String(id)); showToast('Desiderio eliminato.'); }
       saveState(); renderWishlist();
@@ -1077,6 +1141,10 @@
     function renderCategoryOptions() {
       const cats = [...new Set([...Object.values(CAT_MAP), ...state.tx.map(x => x[2])])].sort();
       $('catList').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
+      const txCat = $('txCat');
+      const selectedCat = txCat.value;
+      txCat.innerHTML = '<option value="">Scegli categoria…</option>' + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') + '<option value="__new__">＋ Nuova categoria…</option>';
+      if (cats.includes(selectedCat)) txCat.value = selectedCat;
       const current = $('catFilter').value;
       $('catFilter').innerHTML = '<option value="">Tutte le categorie</option>' +
         cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
@@ -1179,6 +1247,13 @@
     });
 
     // Nuovo movimento
+    $('txCat').addEventListener('change', () => {
+      if ($('txCat').value === '__new__') {
+        const custom = prompt('Nome della nuova categoria:');
+        if (custom && custom.trim()) { const clean = normCat(custom.trim()); const opt = document.createElement('option'); opt.value = clean; opt.textContent = clean; $('txCat').insertBefore(opt, $('txCat').lastElementChild); $('txCat').value = clean; }
+        else $('txCat').value = '';
+      }
+    });
     $('txDate').value = new Date().toLocaleDateString('sv');
     $('txForm').addEventListener('submit', e => {
       e.preventDefault();
