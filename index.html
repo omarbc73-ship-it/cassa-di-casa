@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Cassa di casa">
@@ -45,10 +44,19 @@
     * { box-sizing: border-box; }
     :root { color-scheme: light; }
     html { scroll-behavior: smooth; }
+    body { background-color:#09090d; background-image: radial-gradient(ellipse at 50% -18%, rgba(124,58,237,.30), transparent 54%); }
+    .dark body { background-color:#09090d; background-image: radial-gradient(ellipse at 50% -18%, rgba(124,58,237,.30), transparent 54%); }
+    .dark header { background-color:rgba(12,12,17,.94) !important; border-color:#25232d !important; }
+    .dark .shadow-sm { box-shadow:0 10px 30px rgba(0,0,0,.20); }
+    .dark .border-slate-800 { border-color:#292631 !important; }
+    .dark .bg-slate-900 { background-color:#0d0d12 !important; }
+    .dark .bg-slate-800 { background-color:#292532 !important; }
+    .dark .tab-btn[aria-selected="true"] { color:#c4a7ff; background:rgba(139,92,246,.18); }
     button, select, input { -webkit-tap-highlight-color: transparent; }
     button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible {
-      outline: 3px solid rgba(139, 92, 246, .5); outline-offset: 2px;
+      outline: 3px solid rgba(30,95,168,.45); outline-offset: 2px;
     }
+    .dark body { background-image: radial-gradient(ellipse at 50% -15%, rgba(125,180,240,.08), transparent 48%); }
     .card-lift { transition: transform .18s ease, box-shadow .18s ease; }
     @media (hover:hover) { .card-lift:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(15,23,42,.08); } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior:auto !important; transition-duration:.01ms !important; } }
@@ -61,32 +69,35 @@
       background-color: rgba(30, 95, 168, 0.1);
     }
     .dark .tab-btn[aria-selected="true"] {
-      color: #d2baff;
-      background-color: rgba(139, 92, 246, 0.2);
+      color: #7db4f0;
+      background-color: rgba(125, 180, 240, 0.14);
     }
     .pay-btn {
-      background: #27212f;
-      border-color: #40364e;
+      background: #b3261e;
+      border-color: #b3261e;
       color: #fff;
       transition: transform 0.1s ease, background-color 0.2s ease;
     }
     .pay-btn[aria-pressed="true"] {
-      background: #155b46;
-      border-color: #238567;
+      background: #146c43;
+      border-color: #146c43;
     }
-    .pay-btn:active { transform: scale(0.98); }
-    .bar-fill { transition: width 0.35s ease; }
-    .tabular { font-variant-numeric: tabular-nums; }
+    .pay-btn:active {
+      transform: scale(0.98);
+    }
+    .bar-fill {
+      transition: width 0.35s ease;
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
 
-    body, .dark body {
-      background: #08080d;
-      background-image: radial-gradient(ellipse at 50% -20%, rgba(111, 65, 190, .30), transparent 55%);
-      color: #f4f1fa;
-    }
-    header, .dark header { background: rgba(8, 8, 13, .96); border-color: #262330; }
-    header .max-w-4xl, nav.max-w-4xl { max-width: min(1440px, calc(100% - 32px)); }
-    main.max-w-4xl { max-width: min(1440px, calc(100% - 32px)); padding-top: 28px; }
-    #tab-dashboard { gap: 20px; }
+    /* Restyling ispirato al riferimento BudgetPlanner: dashboard scura, pannelli compatti e viola. */
+    body, .dark body { background:#08080d !important; background-image:radial-gradient(ellipse at 50% -20%,rgba(111,65,190,.30),transparent 55%) !important; color:#f4f1fa; }
+    header, .dark header { background:rgba(8,8,13,.96) !important; border-color:#262330 !important; }
+    header .max-w-4xl, nav.max-w-4xl { max-width: min(1440px, calc(100% - 32px)) !important; }
+    main.max-w-4xl { max-width:min(1440px, calc(100% - 32px)) !important; padding-top:28px; }
+    #tab-dashboard { gap:20px; }
     #tab-dashboard > .bg-surface-cardLight,
     #tab-dashboard > .flex.bg-surface-cardLight,
     #tab-dashboard details,
@@ -96,42 +107,44 @@
     #tab-dati > div,
     .dark .bg-surface-cardDark,
     .bg-surface-cardLight {
-      background: #111116; border-color: #292631; color: #f4f1fa;
-      box-shadow: 0 12px 34px rgba(0, 0, 0, .22);
+      background:#111116 !important; border-color:#292631 !important; color:#f4f1fa;
+      box-shadow:0 12px 34px rgba(0,0,0,.22) !important;
     }
-    #tab-dashboard > .bg-surface-cardLight:first-child { padding: 22px 24px; border-radius: 18px; }
-    #residualBar { min-width: 0; box-shadow: 0 0 14px rgba(139, 92, 246, .22); }
-    #tab-dashboard details { border-radius: 15px; }
-    #tab-dashboard details [class*="bg-slate-50"], #tab-dashboard details [class*="dark:bg-slate-900"] {
-      background: #191820; border-color: #302d39;
+    #tab-dashboard > .bg-surface-cardLight:first-child { padding:22px 24px !important; border-radius:18px !important; }
+    #tab-dashboard > .flex.bg-surface-cardLight { border-radius:14px !important; }
+    #residualBar { min-width:0; box-shadow:0 0 14px rgba(139,92,246,.22); }
+    #tab-dashboard details { border-radius:15px !important; }
+    #tab-dashboard details summary { color:#f4f1fa; }
+    #tab-dashboard details [class*="bg-slate-50"], #tab-dashboard details [class*="dark:bg-slate-900"] { background:#191820 !important; border-color:#302d39 !important; }
+    .tab-btn[aria-selected="true"], .dark .tab-btn[aria-selected="true"] { color:#d2baff !important; background:rgba(139,92,246,.20) !important; }
+    .tab-btn { color:#a6a1b1; }
+    #addTxHeaderBtn { background:#7950d8 !important; }
+    #themeBtn, #periodSelect { background:#191820 !important; color:#f4f1fa !important; border-color:#34303e !important; }
+    #tab-dashboard > .grid.grid-cols-3 { gap:12px !important; }
+    #tab-dashboard > .grid.grid-cols-3 > div { padding:13px 15px !important; border-radius:14px !important; }
+    #tab-dashboard > .grid.grid-cols-3 > div:first-child { border-top:2px solid #8b5cf6 !important; }
+    #tab-dashboard > .grid.grid-cols-3 > div:nth-child(2) { border-top:2px solid #e36b80 !important; }
+    #tab-dashboard > .grid.grid-cols-3 > div:nth-child(3) { border-top:2px solid #37c99a !important; }
+    .pay-btn { background:#b3261e !important; border-color:#d0443d !important; color:#fff !important; }
+    .pay-btn[aria-pressed="true"] { background:#155b46 !important; border-color:#238567 !important; color:#fff !important; }
+    input, select, textarea { color-scheme:dark; }
+    @media (min-width:900px) {
+      #tab-dashboard { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr); align-items:start; }
+      #tab-dashboard > :first-child, #tab-dashboard > :nth-child(2), #tab-dashboard > :nth-child(3), #tab-dashboard > :nth-child(4) { grid-column:1 / -1; }
+      #tab-dashboard > .grid.grid-cols-3 { grid-column:1 / -1; }
     }
-    .tab-btn { color: #a6a1b1; }
-    #addTxHeaderBtn { background: #7950d8; }
-    #themeBtn, #periodSelect { background: #191820; color: #f4f1fa; border-color: #34303e; }
-    #tab-dashboard > .grid.grid-cols-3 { gap: 12px; }
-    #tab-dashboard > .grid.grid-cols-3 > div { padding: 13px 15px; border-radius: 14px; }
-    #tab-dashboard > .grid.grid-cols-3 > div:first-child { border-top: 2px solid #8b5cf6; }
-    #tab-dashboard > .grid.grid-cols-3 > div:nth-child(2) { border-top: 2px solid #e36b80; }
-    #tab-dashboard > .grid.grid-cols-3 > div:nth-child(3) { border-top: 2px solid #37c99a; }
-    input, select, textarea { color-scheme: dark; }
-    @media (min-width: 900px) {
-      #tab-dashboard { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); align-items: start; }
-      #tab-dashboard > :first-child,
-      #tab-dashboard > :nth-child(2),
-      #tab-dashboard > :nth-child(3),
-      #tab-dashboard > :nth-child(4),
-      #tab-dashboard > .grid.grid-cols-3 { grid-column: 1 / -1; }
-    }
-    @media (max-width: 600px) {
-      main.max-w-4xl, header .max-w-4xl, nav.max-w-4xl { max-width: 100%; padding-left: 12px; padding-right: 12px; }
-      #tab-dashboard > .grid.grid-cols-3 { gap: 7px; }
-      #tab-dashboard > .grid.grid-cols-3 > div { padding: 10px 8px; }
-      #kpiNet, #kpiOut, #kpiIn { font-size: 12px; }
+    @media (max-width:600px) {
+      main.max-w-4xl { max-width:100% !important; padding-left:12px; padding-right:12px; }
+      header .max-w-4xl, nav.max-w-4xl { max-width:100% !important; }
+      #tab-dashboard > .grid.grid-cols-3 { gap:7px !important; }
+      #tab-dashboard > .grid.grid-cols-3 > div { padding:10px 8px !important; }
+      #kpiNet, #kpiOut, #kpiIn { font-size:12px !important; }
     }
   </style>
 </head>
 <body class="bg-surface-light text-slate-900 dark:bg-surface-dark dark:text-slate-100 antialiased min-h-screen transition-colors">
 
+  <!-- Header fisso stile app -->
   <header class="sticky top-0 z-30 bg-surface-cardLight/90 dark:bg-surface-cardDark/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -148,22 +161,38 @@
           <span class="hidden sm:inline">Nuovo movimento</span>
         </button>
         <select id="periodSelect" aria-label="Periodo selezionato" class="text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-brand/40"></select>
-        <button type="button" id="themeBtn" aria-label="Cambia tema" class="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-sm" title="Cambia tema">🌓</button>
+        <button type="button" id="themeBtn" aria-label="Cambia tema" class="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-sm" title="Cambia tema">
+          🌓
+        </button>
       </div>
     </div>
 
+    <!-- Barra di navigazione a schede desktop/tablet -->
     <nav class="hidden sm:flex max-w-4xl mx-auto px-4 pb-2 gap-2" role="tablist" aria-label="Sezioni app">
-      <button type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2" data-tab="dashboard" role="tab" aria-selected="true"><span>🏠</span> Dashboard</button>
-      <button type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2" data-tab="grafici" role="tab" aria-selected="false"><span>📊</span> Grafici</button>
-      <button type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2" data-tab="movimenti" role="tab" aria-selected="false"><span>🧾</span> Movimenti</button>
-      <button type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2" data-tab="dati" role="tab" aria-selected="false"><span>💾</span> Dati &amp; Backup</button>
+      <button type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2" data-tab="dashboard" role="tab" aria-selected="true">
+        <span>🏠</span> Dashboard
+      </button>
+      <button type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2" data-tab="grafici" role="tab" aria-selected="false">
+        <span>📊</span> Grafici
+      </button>
+      <button type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2" data-tab="movimenti" role="tab" aria-selected="false">
+        <span>🧾</span> Movimenti
+      </button>
+      <button type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2" data-tab="dati" role="tab" aria-selected="false">
+        <span>💾</span> Dati &amp; Backup
+      </button>
     </nav>
   </header>
 
+  <!-- Toast di notifica -->
   <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden max-w-[90vw] px-4 py-2.5 rounded-xl bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 text-sm font-medium shadow-lg"></div>
 
+  <!-- Contenuto principale -->
   <main class="max-w-4xl mx-auto px-4 pt-5 space-y-6">
+
+    <!-- ===================== SCHEDA: DASHBOARD ===================== -->
     <section id="tab-dashboard" class="space-y-5">
+      <!-- Barra orizzontale principale: quota delle entrate ancora disponibile -->
       <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-4 shadow-sm space-y-3">
         <div class="flex items-center justify-between gap-3">
           <div class="min-w-0">
@@ -187,6 +216,7 @@
         </div>
       </div>
 
+      <!-- Fisarmoniche chiuse di default -->
       <div class="space-y-3">
         <details id="dvar" class="group bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
           <summary class="cursor-pointer list-none px-4 py-3.5 flex items-center justify-between gap-2 font-bold select-none">
@@ -213,6 +243,7 @@
         </details>
       </div>
 
+      <!-- Riepilogo compatto spostato in fondo alla dashboard -->
       <div class="grid grid-cols-3 gap-2 pt-1">
         <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-surface-cardLight dark:bg-surface-cardDark px-2.5 py-2.5">
           <p class="text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400 font-semibold">Saldo</p>
@@ -230,27 +261,31 @@
         </div>
       </div>
 
-      <section class="rounded-2xl border border-slate-800 bg-[#111116] p-4 shadow-sm space-y-3" aria-labelledby="wishlistTitle">
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <h2 id="wishlistTitle" class="font-bold text-base">♡ Lista dei desideri mensile</h2>
-            <p class="text-xs text-slate-400">Gli acquisti non ancora fatti restano in lista e passano al mese successivo.</p>
-          </div>
-          <span id="wishlistCount" class="text-xs rounded-full px-2.5 py-1 bg-violet-500/15 text-violet-300">0 desideri</span>
+      <!-- Lista dei desideri mensile: voce a tendina come le altre categorie -->
+      <details id="dwish" class="group bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+        <summary class="cursor-pointer list-none px-4 py-3.5 flex items-center justify-between gap-2 font-bold select-none">
+          <span>♡ Lista dei desideri mensile <small id="wishlistCount" class="font-normal text-slate-500 dark:text-slate-400 ml-1">0 desideri</small></span>
+          <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
+        </summary>
+        <div class="px-4 pb-4 space-y-3">
+          <p class="text-xs text-slate-400">Gli acquisti non ancora fatti restano in lista e passano al mese successivo. I desideri sono fuori budget.</p>
+          <form id="wishlistForm" class="grid grid-cols-1 sm:grid-cols-[1.4fr_.7fr_.8fr_auto] gap-2">
+            <input id="wishName" required maxlength="90" placeholder="Cosa vorresti acquistare?" class="min-w-0 rounded-xl border border-slate-700 bg-[#191820] px-3 py-2.5 text-sm text-white">
+            <input id="wishAmount" type="number" min="0" step="0.001" placeholder="Budget TND" class="min-w-0 rounded-xl border border-slate-700 bg-[#191820] px-3 py-2.5 text-sm text-white">
+            <select id="wishPriority" aria-label="Priorità" class="rounded-xl border border-slate-700 bg-[#191820] px-3 py-2.5 text-sm text-white">
+              <option value="alta">🔴 Alta priorità</option><option value="media" selected>🟠 Media priorità</option><option value="bassa">🟢 Bassa priorità</option>
+            </select>
+            <button id="addWishBtn" type="button" class="rounded-xl bg-violet-600 hover:bg-violet-500 active:bg-violet-700 px-4 py-3 text-sm font-bold text-white min-h-[44px] cursor-pointer">＋ Aggiungi desiderio</button>
+          </form>
+          <div id="wishlistList" class="space-y-2" aria-live="polite"></div>
         </div>
-        <form id="wishlistForm" class="grid grid-cols-1 sm:grid-cols-[1.4fr_.7fr_.8fr_auto] gap-2">
-          <input id="wishName" required maxlength="90" placeholder="Cosa vorresti acquistare?" class="min-w-0 rounded-xl border border-slate-700 bg-[#191820] px-3 py-2.5 text-sm text-white">
-          <input id="wishAmount" type="number" min="0" step="0.001" placeholder="Budget TND" class="min-w-0 rounded-xl border border-slate-700 bg-[#191820] px-3 py-2.5 text-sm text-white">
-          <select id="wishPriority" aria-label="Priorità" class="rounded-xl border border-slate-700 bg-[#191820] px-3 py-2.5 text-sm text-white">
-            <option value="alta">🔴 Alta priorità</option><option value="media" selected>🟠 Media priorità</option><option value="bassa">🟢 Bassa priorità</option>
-          </select>
-          <button id="addWishBtn" type="submit" class="rounded-xl bg-violet-600 hover:bg-violet-500 active:bg-violet-700 px-4 py-3 text-sm font-bold text-white min-h-[44px] cursor-pointer">＋ Aggiungi desiderio</button>
-        </form>
-        <div id="wishlistList" class="space-y-2" aria-live="polite"></div>
-      </section>
+      </details>
+
     </section>
 
+    <!-- ===================== SCHEDA: GRAFICI ===================== -->
     <section id="tab-grafici" class="hidden space-y-5">
+      <!-- Andamento mensile ultimi 6 mesi -->
       <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
           <div>
@@ -278,6 +313,7 @@
         </div>
       </div>
 
+      <!-- Spese per categoria con limite mensile -->
       <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
         <h2 class="text-base font-bold">Spese per categoria</h2>
         <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Imposta un limite mensile accanto a una categoria: la barra diventa rossa se lo superi.</p>
@@ -285,6 +321,7 @@
       </div>
     </section>
 
+    <!-- ===================== SCHEDA: MOVIMENTI ===================== -->
     <section id="tab-movimenti" class="hidden space-y-4">
       <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -305,9 +342,11 @@
           <span id="txSumLabel" class="tabular font-semibold"></span>
         </div>
       </div>
+
       <div id="txList" class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden shadow-sm"></div>
     </section>
 
+    <!-- ===================== SCHEDA: DATI & BACKUP ===================== -->
     <section id="tab-dati" class="hidden space-y-4">
       <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-4">
         <div>
@@ -315,8 +354,12 @@
           <p class="text-xs text-slate-500 dark:text-slate-400">Scarica i tuoi movimenti in formato CSV (compatibile Monefy) o un backup JSON completo.</p>
         </div>
         <div class="flex flex-wrap gap-2.5">
-          <button type="button" id="expCsvBtn" class="px-4 py-2.5 rounded-xl bg-brand text-white font-semibold text-sm hover:bg-blue-700 transition">⬇ Scarica CSV (Monefy)</button>
-          <button type="button" id="expJsonBtn" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition">⬇ Scarica Backup JSON completo</button>
+          <button type="button" id="expCsvBtn" class="px-4 py-2.5 rounded-xl bg-brand text-white font-semibold text-sm hover:bg-blue-700 transition">
+            ⬇ Scarica CSV (Monefy)
+          </button>
+          <button type="button" id="expJsonBtn" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            ⬇ Scarica Backup JSON completo
+          </button>
         </div>
       </div>
 
@@ -345,11 +388,15 @@
       <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-red-200 dark:border-red-900/60 rounded-2xl p-4 shadow-sm space-y-3">
         <h2 class="text-base font-bold text-red-700 dark:text-red-400">Ripristino archivio iniziale</h2>
         <p class="text-xs text-slate-500 dark:text-slate-400">Riporta l'app allo stato di partenza con i dati storici OLD + NEW e rimuove le modifiche locali.</p>
-        <button type="button" id="resetBtn" class="px-4 py-2 rounded-xl border border-red-300 dark:border-red-800 text-red-700 dark:text-red-400 font-semibold text-sm hover:bg-red-50 dark:hover:bg-red-950/40 transition">Ripristina dati iniziali</button>
+        <button type="button" id="resetBtn" class="px-4 py-2 rounded-xl border border-red-300 dark:border-red-800 text-red-700 dark:text-red-400 font-semibold text-sm hover:bg-red-50 dark:hover:bg-red-950/40 transition">
+          Ripristina dati iniziali
+        </button>
       </div>
     </section>
+
   </main>
 
+  <!-- Modale movimento (aperto dal tasto blu in alto) -->
   <div id="txModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="txModalTitle">
     <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-5 max-w-lg w-full shadow-xl space-y-4">
       <div class="flex items-center justify-between gap-2">
@@ -367,15 +414,18 @@
         <input id="txNote" placeholder="Descrizione (es. Carrefour, Stipendio...)" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm sm:col-span-2">
         <div class="sm:col-span-2 flex justify-end gap-2 pt-1">
           <button type="button" id="cancelTxModal" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold">Annulla</button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand hover:bg-blue-700 text-white font-bold text-sm transition shadow-sm">Aggiungi movimento</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand hover:bg-blue-700 text-white font-bold text-sm transition shadow-sm">
+            Aggiungi movimento
+          </button>
         </div>
       </form>
     </div>
   </div>
 
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <!-- Modale rapido di conferma -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-5 max-w-sm w-full shadow-xl space-y-4">
-      <h3 id="confirmTitle" class="font-bold text-base">Conferma operazione</h3>
+      <h3 class="font-bold text-base">Conferma operazione</h3>
       <p id="confirmText" class="text-sm text-slate-600 dark:text-slate-300"></p>
       <div class="flex justify-end gap-2">
         <button type="button" id="confirmCancel" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold">Annulla</button>
@@ -384,16 +434,27 @@
     </div>
   </div>
 
+  <!-- Barra di navigazione inferiore mobile -->
   <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface-cardLight/95 dark:bg-surface-cardDark/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex justify-around" role="tablist" aria-label="Navigazione mobile">
-    <button type="button" class="tab-btn flex-1 py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-0.5" data-tab="dashboard" role="tab" aria-selected="true"><span class="text-base">🏠</span>Dashboard</button>
-    <button type="button" class="tab-btn flex-1 py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-0.5" data-tab="grafici" role="tab" aria-selected="false"><span class="text-base">📊</span>Grafici</button>
-    <button type="button" class="tab-btn flex-1 py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-0.5" data-tab="movimenti" role="tab" aria-selected="false"><span class="text-base">🧾</span>Movimenti</button>
-    <button type="button" class="tab-btn flex-1 py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-0.5" data-tab="dati" role="tab" aria-selected="false"><span class="text-base">💾</span>Dati</button>
+    <button type="button" class="tab-btn flex-1 py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-0.5" data-tab="dashboard" role="tab" aria-selected="true">
+      <span class="text-base">🏠</span>Dashboard
+    </button>
+    <button type="button" class="tab-btn flex-1 py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-0.5" data-tab="grafici" role="tab" aria-selected="false">
+      <span class="text-base">📊</span>Grafici
+    </button>
+    <button type="button" class="tab-btn flex-1 py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-0.5" data-tab="movimenti" role="tab" aria-selected="false">
+      <span class="text-base">🧾</span>Movimenti
+    </button>
+    <button type="button" class="tab-btn flex-1 py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-0.5" data-tab="dati" role="tab" aria-selected="false">
+      <span class="text-base">💾</span>Dati
+    </button>
   </nav>
 
+  <!-- Datalist condiviso per autocomplete categorie -->
   <datalist id="catList"></datalist>
 
   <script>
+    // Dati storici OLD e NEW pre-caricati
     const OLD = [
       ["2024-05-03", 7500, "Depositi", "Affitti"], ["2024-05-03", -500, "Auto", "Saifalla"], ["2024-05-03", -1000, "Casa", "Njud"],
       ["2024-05-03", -540, "Sport", "Asilo"], ["2024-05-03", -220, "Casa", "Ferramenta"], ["2024-05-03", -1000, "Auto", "Mariem"],
@@ -487,11 +548,11 @@
     const $ = id => document.getElementById(id);
 
     const PAYROLL = [
-      ['Semi', /\bsemi\b/i], ['Driss', /driss/i], ['Farouk', /farouk/i],
-      ['Aziz', /aziz/i], ['Jamila', /jamila/i], ['Hasin', /hasin/i],
-      ['Sihem', /sihem/i], ['Mohsen', /mohsen/i],
-      ['Mohamedali', /(mohamed|muhamed) ?ali\b/i],
-      ['Muhamed-resto', /(mohamed|muhamed)[ -]?resto/i]
+      ['Semi', 850, /\bsemi\b/i], ['Driss', 2000, /driss/i], ['Farouk', 570, /farouk/i],
+      ['Aziz', 650, /aziz/i], ['Jamila', 600, /jamila/i], ['Hasin', 2500, /hasin/i],
+      ['Sihem', 750, /sihem/i], ['Mohsen', 600, /mohsen/i],
+      ['Mohamedali', 600, /(mohamed|muhamed) ?ali\b/i],
+      ['Muhamed-resto', 1400, /(mohamed|muhamed)[ -]?resto/i]
     ];
 
     const FIXED = [
@@ -529,7 +590,7 @@
     }
 
     function esc(s) {
-      return String(s).replace(/[&<>"'`]/g, c => '&#' + c.charCodeAt(0) + ';');
+      return String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
     }
 
     function sumTx(arr) {
@@ -553,18 +614,17 @@
       toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
     }
 
-    function closeConfirm() {
-      $('confirmModal').classList.add('hidden');
-      $('confirmOk').onclick = null;
-      $('confirmCancel').onclick = null;
-    }
-
     function showConfirm(message, onConfirm) {
       const modal = $('confirmModal');
       $('confirmText').textContent = message;
       modal.classList.remove('hidden');
-      $('confirmOk').onclick = () => { closeConfirm(); onConfirm(); };
-      $('confirmCancel').onclick = closeConfirm;
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        $('confirmOk').onclick = null;
+        $('confirmCancel').onclick = null;
+      };
+      $('confirmOk').onclick = () => { cleanup(); onConfirm(); };
+      $('confirmCancel').onclick = cleanup;
     }
 
     function downloadFile(name, content, mime) {
@@ -579,6 +639,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    // Stato globale
     let state = {
       tx: OLD.concat(NEW).map(x => [x[0], +x[1], normCat(x[2]), String(x[3] || '')]),
       b: {},
@@ -608,16 +669,7 @@
                 .map(r => [r[0], +r[1], normCat(r[2]), String(r[3] || '')]),
               b: parsed.b && typeof parsed.b === 'object' ? parsed.b : {},
               p: parsed.p && typeof parsed.p === 'object' ? parsed.p : {},
-              wishlist: Array.isArray(parsed.wishlist)
-                ? parsed.wishlist.filter(w => w && typeof w.name === 'string').map(w => ({
-                    id: String(w.id || (Date.now() + Math.random())),
-                    name: w.name.slice(0, 90),
-                    amount: Math.max(0, Number(w.amount) || 0),
-                    priority: ['alta', 'media', 'bassa'].includes(w.priority) ? w.priority : 'media',
-                    month: /^\d{4}-\d{2}$/.test(w.month) ? w.month : '2026-12',
-                    done: !!w.done
-                  }))
-                : [],
+              wishlist: Array.isArray(parsed.wishlist) ? parsed.wishlist.filter(w => w && typeof w.name === 'string').map(w => ({ id: String(w.id || (Date.now() + Math.random())), name: w.name.slice(0,90), amount: Math.max(0, Number(w.amount) || 0), priority: ['alta','media','bassa'].includes(w.priority) ? w.priority : 'media', month: /^\d{4}-\d{2}$/.test(w.month) ? w.month : '2026-12', done: !!w.done })) : [],
               theme: parsed.theme || 'dark'
             };
           }
@@ -656,6 +708,7 @@
       return ms[0] || new Date().toLocaleDateString('sv').slice(0, 7);
     }
 
+    // Navigazione a schede
     function switchTab(tabName) {
       ['dashboard', 'grafici', 'movimenti', 'dati'].forEach(t => {
         $('tab-' + t).classList.toggle('hidden', t !== tabName);
@@ -670,6 +723,7 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
+    // Modale Nuovo movimento dall'header
     function openTxModal() {
       $('txModal').classList.remove('hidden');
       setTimeout(() => $('txAmount').focus(), 80);
@@ -683,15 +737,8 @@
     $('txModal').addEventListener('click', e => {
       if (e.target === $('txModal')) closeTxModal();
     });
-    $('confirmModal').addEventListener('click', e => {
-      if (e.target === $('confirmModal')) closeConfirm();
-    });
-    document.addEventListener('keydown', e => {
-      if (e.key !== 'Escape') return;
-      if (!$('confirmModal').classList.contains('hidden')) closeConfirm();
-      else if (!$('txModal').classList.contains('hidden')) closeTxModal();
-    });
 
+    // Render selettore periodo principale
     function renderPeriodSelect() {
       const ms = getMonths();
       const years = [...new Set(ms.map(k => k.slice(0, 4)))].sort().reverse();
@@ -706,27 +753,20 @@
       $('periodSelect').value = activePeriod;
     }
 
-    function rolloverWishlist() {
-      let changed = false;
-      state.wishlist = state.wishlist || [];
-      state.wishlist.forEach(w => {
-        if (!w.done && /^\d{4}-\d{2}$/.test(w.month) && w.month < activeMonth) {
-          w.month = activeMonth;
-          changed = true;
-        }
-      });
-      if (changed) saveState();
-    }
-
+    // Render Dashboard (KPI + Spese varie, fisse, stipendi)
     function renderDashboard() {
+      // Un solo selettore: quello in alto vicino al pulsante tema.
+      // Il mese delle spunte e del riepilogo segue sempre il periodo globale.
       const ms = getMonths();
-      if (activePeriod.length === 7) activeMonth = activePeriod;
-      else if (activePeriod.length === 4) activeMonth = ms.find(m => m.startsWith(activePeriod)) || `${activePeriod}-01`;
-      else activeMonth = getLatestMonth();
+      if (activePeriod.length === 7) {
+        activeMonth = activePeriod;
+      } else if (activePeriod.length === 4) {
+        activeMonth = ms.find(m => m.startsWith(activePeriod)) || `${activePeriod}-01`;
+      } else {
+        activeMonth = getLatestMonth();
+      }
 
-      rolloverWishlist();
       renderWishlist();
-
       const mTx = state.tx.filter(x => x[0].slice(0, 7) === activeMonth);
       const inc = mTx.filter(x => x[1] > 0);
       const out = mTx.filter(x => x[1] < 0);
@@ -734,6 +774,7 @@
       const mOut = -sumTx(out);
       const monthNet = mIn - mOut;
 
+      // I valori mostrati in basso e la barra usano esattamente gli stessi totali.
       $('kpiIn').textContent = '+' + fmt(mIn);
       $('kpiInCount').textContent = `${inc.length} ${inc.length === 1 ? 'entrata' : 'entrate'}`;
       $('kpiOut').textContent = '-' + fmt(mOut);
@@ -742,6 +783,7 @@
       $('kpiNet').className = 'mt-1 text-sm sm:text-base font-bold tabular ' + (monthNet < 0 ? 'text-brand-out dark:text-brand-outDark' : 'text-brand-in dark:text-brand-inDark');
       $('kpiPeriodLabel').textContent = formatPeriodLabel(activeMonth);
 
+      // Residuo = saldo / entrate. La percentuale può essere negativa se le uscite superano le entrate.
       const residualPct = mIn > 0 ? (monthNet / mIn) * 100 : 0;
       const barPct = Math.max(0, Math.min(100, residualPct));
       $('kpiResidualLabel').textContent = mIn > 0 ? `Residuo: ${residualPct.toFixed(1)}%` : (mOut > 0 ? 'Residuo: negativo' : 'Nessuna entrata');
@@ -752,9 +794,11 @@
         : mIn > 0 && mOut / mIn >= .8
           ? 'linear-gradient(90deg,#f59e0b,#a855f7)'
           : 'linear-gradient(90deg,#25c79a,#8b5cf6)';
+      $('residualBar').className = 'bar-fill h-full rounded-full';
 
       const checks = (state.p[activeMonth] = state.p[activeMonth] || {});
 
+      // Spese varie
       const spentFor = matcher => -sumTx(mTx.filter(x => x[1] < 0 && (matcher.test ? matcher.test(x[3]) : matcher.includes(x[2])))) || 0;
       let totVar = 0;
       $('varGrid').innerHTML = VARIABLE.map(([name, m]) => {
@@ -767,6 +811,7 @@
       }).join('');
       $('vs').textContent = `${VARIABLE.length} voci · ${fmt(totVar)}`;
 
+      // Spese fisse
       const makeBtn = (name, info) => `
         <button type="button" data-pay="${esc(name)}" aria-pressed="${!!checks[name]}" class="pay-btn rounded-xl p-3 text-center shadow-sm border flex flex-col items-center justify-center min-h-[68px]">
           <span class="font-bold text-sm leading-tight">${esc(name)}</span>
@@ -779,20 +824,31 @@
       const totFix = FIXED.reduce((s, f) => s + f[1], 0);
       $('fs').textContent = `Pagato ${fmt(paidFix)} di ${fmt(totFix)}`;
 
-      $('payGrid').innerHTML = PAYROLL.map(([name, re]) => {
-        const t = sumTx(mTx.filter(x => x[2] === 'Stipendio' && x[1] > 0 && re.test(x[3])));
-        return makeBtn(name, t ? fmt(t) : 'Nessun importo');
-      }).join('');
+      // Stipendi: mostra l'ultimo importo registrato per ciascuna persona,
+      // anche quando nel mese selezionato non è ancora presente un movimento.
+      $('payGrid').innerHTML = PAYROLL.map(([name, amount]) => `
+        <button type="button" data-pay="${esc(name)}" aria-pressed="${!!checks[name]}" title="${esc(name)} · stipendio mensile fisso: ${fmt(amount)}" class="pay-btn rounded-xl p-3 text-center shadow-sm border flex flex-col items-center justify-center min-h-[76px]">
+          <span class="font-bold text-sm leading-tight">${esc(name)} <span aria-label="Informazioni stipendio" class="inline-flex items-center justify-center rounded-full border border-white/60 w-4 h-4 text-[10px]">ⓘ</span></span>
+          <span class="text-[11px] opacity-95 mt-0.5">${checks[name] ? '✓ Ricevuto' : 'Non ricevuto'}</span>
+          <span class="text-[11px] opacity-90 tabular">${fmt(amount)} / mese</span>
+        </button>`).join('');
       const paidPay = PAYROLL.filter(([n]) => checks[n]).length;
       $('ps').textContent = `Pagati ${paidPay} su ${PAYROLL.length}`;
     }
 
     function renderWishlist() {
-      const items = (state.wishlist || [])
-        .filter(w => !w.done && w.month <= activeMonth)
-        .sort((a, b) => ({ alta: 0, media: 1, bassa: 2 }[a.priority] - ({ alta: 0, media: 1, bassa: 2 }[b.priority])) || a.name.localeCompare(b.name, 'it'));
+      // Ogni desiderio non completato viene trascinato in avanti quando si apre un mese successivo.
+      let changed = false;
+      state.wishlist = state.wishlist || [];
+      state.wishlist.forEach(w => {
+        if (!w.done && /^\d{4}-\d{2}$/.test(w.month) && w.month < activeMonth) { w.month = activeMonth; changed = true; }
+      });
+      if (changed) saveState();
+      const items = state.wishlist.filter(w => !w.done && w.month <= activeMonth)
+        .sort((a,b) => ({alta:0,media:1,bassa:2}[a.priority] - ({alta:0,media:1,bassa:2}[b.priority])) || a.name.localeCompare(b.name, 'it'));
       $('wishlistCount').textContent = `${items.length} ${items.length === 1 ? 'desiderio' : 'desideri'}`;
-      const previewItems = items.slice(0, 3);
+      const priorityRank = { alta:0, media:1, bassa:2 };
+      const previewItems = [...items].sort((a,b) => (priorityRank[a.priority] ?? 1) - (priorityRank[b.priority] ?? 1)).slice(0,3);
       const wishIcon = name => {
         const n = name.toLocaleLowerCase('it');
         if (/telefon|iphone|cellular|smartphone/.test(n)) return '📱';
@@ -812,12 +868,7 @@
         <p class="text-[10px] font-semibold text-slate-200 truncate mt-1" title="${esc(w.name)}">${esc(w.name)}</p>
         <p class="text-[10px] text-violet-300 tabular truncate">${w.amount > 0 ? fmt(w.amount) : 'Da stimare'}</p>
       </div>`).join('') || '<p class="col-span-3 text-xs text-slate-500">Nessun desiderio salvato.</p>';
-
-      const colors = {
-        alta: 'text-red-300 bg-red-500/10 border-red-500/25',
-        media: 'text-orange-300 bg-orange-500/10 border-orange-500/25',
-        bassa: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25'
-      };
+      const colors = { alta:'text-red-300 bg-red-500/10 border-red-500/25', media:'text-orange-300 bg-orange-500/10 border-orange-500/25', bassa:'text-emerald-300 bg-emerald-500/10 border-emerald-500/25' };
       $('wishlistList').innerHTML = items.map(w => `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-700 bg-[#191820] px-3 py-3">
         <div class="min-w-0 flex-1"><p class="font-semibold text-sm break-words">${esc(w.name)}</p><p class="text-xs text-slate-400 mt-0.5">${w.amount > 0 ? fmt(w.amount) : 'Budget non indicato'} · ${esc(formatPeriodLabel(w.month))}</p></div>
         <span class="text-[11px] font-semibold rounded-full border px-2 py-1 ${colors[w.priority] || colors.media}">${w.priority === 'alta' ? 'Alta' : w.priority === 'bassa' ? 'Bassa' : 'Media'}</span>
@@ -825,18 +876,18 @@
       </div>`).join('') || '<p class="rounded-xl border border-dashed border-slate-700 px-3 py-4 text-center text-sm text-slate-500">Nessun desiderio in lista. Aggiungi qui ciò che vuoi acquistare quando il budget lo permetterà.</p>';
     }
 
-    function addWishlistItem(e) {
-      if (e) e.preventDefault();
+    function addWishlistItem() {
       const nameEl = $('wishName');
       const amountEl = $('wishAmount');
       const name = nameEl.value.trim();
+      // Legge il valore numerico in modo robusto anche se il browser restituisce stringa vuota.
       const rawAmount = amountEl.value.trim().replace(',', '.');
       const amount = rawAmount === '' ? 0 : Number(rawAmount);
       if (!name) { showToast('Scrivi il nome del desiderio prima di aggiungerlo.'); nameEl.focus(); return; }
-      if (!Number.isFinite(amount) || amount < 0) { showToast('Inserisci un budget valido.'); amountEl.focus(); return; }
+      if (!Number.isFinite(amount) || amount < 0) { showToast('Inserisci un budget valido (zero oppure un importo positivo).'); amountEl.focus(); return; }
+      state.wishlist = Array.isArray(state.wishlist) ? state.wishlist : [];
       const newId = (window.crypto && typeof window.crypto.randomUUID === 'function')
-        ? window.crypto.randomUUID()
-        : `wish-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
+        ? window.crypto.randomUUID() : `wish-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
       state.wishlist.push({ id: newId, name, amount, priority: $('wishPriority').value || 'media', month: activeMonth, done: false });
       saveState();
       $('wishlistForm').reset();
@@ -844,7 +895,10 @@
       renderWishlist();
       showToast('Desiderio aggiunto alla lista.');
     }
-    $('wishlistForm').addEventListener('submit', addWishlistItem);
+    // Il pulsante usa un click esplicito (affidabile anche su Safari/iPhone); Enter nel campo
+    // continua a funzionare tramite submit del form. Evita doppi inserimenti.
+    $('addWishBtn').addEventListener('click', addWishlistItem);
+    $('wishlistForm').addEventListener('submit', e => { e.preventDefault(); addWishlistItem(); });
 
     $('wishlistList').addEventListener('click', e => {
       const done = e.target.closest('[data-wish-done]');
@@ -853,16 +907,9 @@
       if (!id) return;
       const item = (state.wishlist || []).find(w => String(w.id) === String(id));
       if (!item) return;
-      if (done) {
-        item.done = true;
-        item.completedMonth = activeMonth;
-        showToast('Desiderio segnato come acquistato. Ricordati di registrare la spesa in Nuovo movimento.');
-      } else {
-        state.wishlist = state.wishlist.filter(w => String(w.id) !== String(id));
-        showToast('Desiderio eliminato.');
-      }
-      saveState();
-      renderWishlist();
+      if (done) { item.done = true; item.completedMonth = activeMonth; showToast('Desiderio segnato come acquistato. Registra la spesa anche in Nuovo movimento per aggiornare il bilancio.'); }
+      else { state.wishlist = state.wishlist.filter(w => String(w.id) !== String(id)); showToast('Desiderio eliminato.'); }
+      saveState(); renderWishlist();
     });
 
     function handleCheckClick(list, detailsId) {
@@ -880,6 +927,7 @@
     $('fixGrid').addEventListener('click', handleCheckClick(FIXED, 'dfix'));
     $('payGrid').addEventListener('click', handleCheckClick(PAYROLL, 'dpay'));
 
+    // Render Grafici
     function renderCharts() {
       const ms = getMonths().slice(0, 6);
       if (!ms.length) {
@@ -900,8 +948,12 @@
           return `<div class="grid grid-cols-1 sm:grid-cols-[120px_1fr_110px] gap-1.5 sm:gap-3 items-center text-sm">
             <span class="font-semibold truncate">${esc(formatPeriodLabel(r.k))}</span>
             <div class="space-y-1.5">
-              <div class="h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="bar-fill h-full bg-brand-in dark:bg-brand-inDark rounded-full" style="width:${wIn}%" title="Entrate: ${fmt(r.inc)}"></div></div>
-              <div class="h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="bar-fill h-full bg-brand-out dark:bg-brand-outDark rounded-full" style="width:${wOut}%" title="Uscite: ${fmt(r.out)}"></div></div>
+              <div class="h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div class="bar-fill h-full bg-brand-in dark:bg-brand-inDark rounded-full" style="width:${wIn}%" title="Entrate: ${fmt(r.inc)}"></div>
+              </div>
+              <div class="h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div class="bar-fill h-full bg-brand-out dark:bg-brand-outDark rounded-full" style="width:${wOut}%" title="Uscite: ${fmt(r.out)}"></div>
+              </div>
             </div>
             <span class="tabular text-xs font-bold sm:text-right ${r.net < 0 ? 'text-brand-out dark:text-brand-outDark' : 'text-brand-in dark:text-brand-inDark'}">${r.net > 0 ? '+' : ''}${fmt(r.net)}</span>
           </div>`;
@@ -916,6 +968,7 @@
           </tr>`).join('');
       }
 
+      // Spese per categoria del periodo selezionato
       const outTx = state.tx.filter(x => x[0].startsWith(activePeriod) && x[1] < 0);
       const totals = {};
       outTx.forEach(x => totals[x[2]] = (totals[x[2]] || 0) - x[1]);
@@ -935,7 +988,9 @@
               <input type="number" min="0" step="any" placeholder="limite" data-limit-cat="${esc(cat)}" value="${state.b[cat] || ''}" aria-label="Limite mensile ${esc(cat)}" class="w-24 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 tabular">
             </div>
           </div>
-          <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="bar-fill h-full rounded-full ${over ? 'bg-brand-out dark:bg-brand-outDark' : 'bg-brand'}" style="width:${pct}%"></div></div>
+          <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div class="bar-fill h-full rounded-full ${over ? 'bg-brand-out dark:bg-brand-outDark' : 'bg-brand'}" style="width:${pct}%"></div>
+          </div>
           ${over ? `<p class="text-xs font-semibold text-brand-out dark:text-brand-outDark">⚠ Oltre il limite di ${fmt(val - limit)}</p>` : ''}
         </div>`;
       }).join('') || '<p class="text-sm text-slate-500">Nessuna spesa in questo periodo.</p>';
@@ -951,11 +1006,13 @@
       renderCharts();
     });
 
+    // Render Movimenti
     function renderCategoryOptions() {
       const cats = [...new Set([...Object.values(CAT_MAP), ...state.tx.map(x => x[2])])].sort();
       $('catList').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
       const current = $('catFilter').value;
-      $('catFilter').innerHTML = '<option value="">Tutte le categorie</option>' + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      $('catFilter').innerHTML = '<option value="">Tutte le categorie</option>' +
+        cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
       if (cats.includes(current)) $('catFilter').value = current;
     }
 
@@ -1054,6 +1111,7 @@
       $(id).addEventListener(id === 'searchInput' ? 'input' : 'change', renderMovements);
     });
 
+    // Nuovo movimento
     $('txDate').value = new Date().toLocaleDateString('sv');
     $('txForm').addEventListener('submit', e => {
       e.preventDefault();
@@ -1073,6 +1131,7 @@
       showToast('Movimento aggiunto.');
     });
 
+    // Cambio periodo globale
     $('periodSelect').addEventListener('change', () => {
       activePeriod = $('periodSelect').value;
       if (activePeriod.length === 7) activeMonth = activePeriod;
@@ -1082,12 +1141,14 @@
       renderAll();
     });
 
+    // Cambio tema
     $('themeBtn').addEventListener('click', () => {
       state.theme = state.theme === 'auto' ? 'dark' : state.theme === 'dark' ? 'light' : 'auto';
       applyTheme();
       saveState();
     });
 
+    // Export / Import CSV e JSON
     function parseCsv(text) {
       const rows = []; let r = [], f = '', q = false;
       const sep = text.split('\n')[0].includes(';') ? ';' : ',';
@@ -1129,10 +1190,10 @@
         const date = parts.length === 3
           ? (rawDate.includes('/') ? `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}` : rawDate)
           : '';
-        let n = String(r[5] ?? r[3] ?? '').replace(/[\s\u00a0]/g, '');
-        n = /,\d{1,2}$/.test(n) ? n.replace(/\./g, '').replace(',', '.') : n.replace(/,/g, '');
+        let n = String(r[5] ?? r[3] ?? '').replace(/[\\s\\u00a0]/g, '');
+        n = /,\\d{1,2}$/.test(n) ? n.replace(/\\./g, '').replace(',', '.') : n.replace(/,/g, '');
         const cat = normCat(r[2]);
-        const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date));
+        const validDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && !Number.isNaN(Date.parse(date));
         return (validDate && n && Number.isFinite(+n))
           ? [date, +n, cat, String(r[7] || '').trim()]
           : null;
@@ -1164,11 +1225,7 @@
         const apply = () => {
           state.tx = merge ? state.tx.concat(clean) : clean;
           if (!merge) { state.b = data.b || {}; state.p = data.p || {}; state.wishlist = Array.isArray(data.wishlist) ? data.wishlist : []; }
-          else {
-            state.b = Object.assign({}, data.b || {}, state.b);
-            state.p = Object.assign({}, data.p || {}, state.p);
-            state.wishlist = (state.wishlist || []).concat(Array.isArray(data.wishlist) ? data.wishlist : []);
-          }
+          else { state.b = Object.assign({}, data.b || {}, state.b); state.p = Object.assign({}, data.p || {}, state.p); state.wishlist = (state.wishlist || []).concat(Array.isArray(data.wishlist) ? data.wishlist : []); }
           undoItem = null; editIdx = null; saveState(); renderAll();
           $('dataMsg').textContent = `Backup JSON ${merge ? 'unito' : 'ripristinato'} (${clean.length} movimenti).`;
           showToast($('dataMsg').textContent);
@@ -1190,7 +1247,7 @@
           b: {}, p: {}, wishlist: [], theme: state.theme
         };
         undoItem = null; editIdx = null;
-        activePeriod = getLatestMonth(); activeMonth = activePeriod;
+        activePeriod = '2026-12'; activeMonth = '2026-12';
         saveState(); renderAll();
         showToast('Dati iniziali ripristinati.');
       });
@@ -1204,6 +1261,7 @@
       renderMovements();
     }
 
+    // Avvio
     loadState();
     applyTheme();
     activePeriod = getLatestMonth();
