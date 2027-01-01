@@ -213,12 +213,12 @@
     <div class="w-full max-w-md rounded-3xl border border-violet-400/20 bg-[#14121b] p-6 shadow-2xl">
       <div class="mb-5 flex items-center gap-3"><div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-600 text-xl font-bold text-white">C</div><div><h2 class="text-xl font-bold text-white">Cassa di casa</h2><p class="text-sm text-slate-400">Accesso sicuro e sincronizzazione online</p></div></div>
       <p class="mb-4 text-sm text-slate-300">Accedi con il tuo account oppure creane uno. I tuoi dati saranno associati al tuo account.</p>
-      <form id="authForm" class="space-y-3">
+      <form id="authForm" class="space-y-3" data-mode="login">
         <label class="block text-sm font-medium text-slate-200">Email<input id="authEmail" type="email" autocomplete="email" required class="mt-1 w-full rounded-xl border border-slate-700 bg-[#09090d] px-3 py-3 text-white" placeholder="nome@email.com"></label>
         <label class="block text-sm font-medium text-slate-200">Password<input id="authPassword" type="password" autocomplete="current-password" minlength="6" required class="mt-1 w-full rounded-xl border border-slate-700 bg-[#09090d] px-3 py-3 text-white" placeholder="Almeno 6 caratteri"></label>
         <button id="authSubmit" type="submit" class="w-full rounded-xl bg-violet-600 px-4 py-3 font-bold text-white hover:bg-violet-500">Accedi</button>
       </form>
-      <button id="authModeBtn" type="button" class="mt-3 w-full rounded-xl border border-slate-700 px-4 py-3 text-sm font-semibold text-violet-200">Non hai un account? Registrati</button>
+      <button id="authModeBtn" type="button" onclick="const f=document.getElementById('authForm');const signup=f.dataset.mode!=='signup';f.dataset.mode=signup?'signup':'login';document.getElementById('authSubmit').textContent=signup?'Crea account':'Accedi';document.getElementById('authModeBtn').textContent=signup?'Hai già un account? Accedi':'Non hai un account? Registrati';document.getElementById('authPassword').autocomplete=signup?'new-password':'current-password';document.getElementById('authMessage').textContent='';" class="mt-3 w-full border border-slate-700 rounded-xl px-4 py-3 text-sm font-semibold text-violet-200 cursor-pointer">Non hai un account? Registrati</button>
       <p id="authMessage" role="status" class="mt-4 min-h-5 text-sm text-slate-300"></p>
       <p class="mt-3 text-xs leading-relaxed text-slate-500">La prima sincronizzazione trasferisce nel tuo account i dati già presenti su questo dispositivo. Il salvataggio locale resta attivo come copia di sicurezza.</p>
     </div>
@@ -647,9 +647,9 @@
       document.getElementById('authPassword').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
       authMessage('');
     }
-    document.getElementById('authModeBtn').addEventListener('click', () => setAuthMode(authMode === 'login' ? 'signup' : 'login'));
+    document.getElementById('authModeBtn').addEventListener('click', () => { authMode = document.getElementById('authForm').dataset.mode || (authMode === 'login' ? 'signup' : 'login'); });
     document.getElementById('authForm').addEventListener('submit', async e => {
-      e.preventDefault(); const email = document.getElementById('authEmail').value.trim(); const password = document.getElementById('authPassword').value;
+      e.preventDefault(); authMode = document.getElementById('authForm').dataset.mode || authMode; const email = document.getElementById('authEmail').value.trim(); const password = document.getElementById('authPassword').value;
       const btn = document.getElementById('authSubmit'); btn.disabled = true; btn.textContent = 'Attendere…';
       try {
         const result = authMode === 'signup'
