@@ -680,7 +680,7 @@
     if (!window.supabase || typeof window.supabase.createClient !== 'function') {
       throw new Error('Libreria Supabase non disponibile: verifica la connessione ai CDN.');
     }
-    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
     let cloudUser = null, cloudReady = false, cloudTimer = null, authMode = document.getElementById('authForm').dataset.mode || 'login', cloudLoading = false;
 
     function authMessage(message, isError=false) {
@@ -698,8 +698,8 @@
       const btn = document.getElementById('authSubmit'); btn.disabled = true; btn.textContent = 'Attendere…';
       try {
         const result = authMode === 'signup'
-          ? await supabase.auth.signUp({ email, password })
-          : await supabase.auth.signInWithPassword({ email, password });
+          ? await supabaseClient.auth.signUp({ email, password })
+          : await supabaseClient.auth.signInWithPassword({ email, password });
         if (result.error) throw result.error;
         if (authMode === 'signup' && !result.data.session) authMessage('Account creato. Controlla la tua email per confermare l’indirizzo, poi accedi.');
         else if (result.data.session) await activateCloudSession(result.data.session);
@@ -714,7 +714,7 @@
       cloudLoading = true; cloudUser = session.user; cloudReady = false;
       authMessage('Caricamento dei dati…');
       try {
-        const { data, error } = await supabase.from('app_settings').select('preferences').eq('user_id', cloudUser.id).maybeSingle();
+        const { data, error } = await supabaseClient.from('app_settings').select('preferences').eq('user_id', cloudUser.id).maybeSingle();
         if (error) throw error;
         const remoteState = data && data.preferences && data.preferences.app_state;
         if (remoteState && Array.isArray(remoteState.tx)) {
@@ -739,7 +739,7 @@
       } catch (err) {
         cloudUser = null; cloudReady = false;
         authMessage('Connessione ai dati non riuscita: ' + (err.message || 'errore sconosciuto'), true);
-        await supabase.auth.signOut();
+        await supabaseClient.auth.signOut();
       } finally { cloudLoading = false; }
     }
     function normalizeCloudState(value) {
@@ -748,7 +748,7 @@
     }
     async function persistCloudState(showStatus=false) {
       if (!cloudUser) return;
-      const { error } = await supabase.from('app_settings').upsert({ user_id: cloudUser.id, currency_code: 'TND', preferences: { app_state: state, app_name: 'Cassa di casa', schema_version: 1 }, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+      const { error } = await supabaseClient.from('app_settings').upsert({ user_id: cloudUser.id, currency_code: 'TND', preferences: { app_state: state, app_name: 'Cassa di casa', schema_version: 1 }, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
       if (error) throw error;
       const badge = document.getElementById('cloudBadge'); if (badge) { badge.textContent = '☁︎ Sincronizzato'; badge.classList.remove('text-rose-300'); badge.classList.add('text-emerald-300'); }
       if (showStatus) showToast('Dati salvati su Supabase.');
@@ -760,13 +760,13 @@
         try { await persistCloudState(); } catch (err) { const b=document.getElementById('cloudBadge'); if(b){b.textContent='☁︎ Errore sync';b.classList.add('text-rose-300');} showToast('Errore sincronizzazione: controlla la connessione.'); console.error(err); }
       }, 650);
     }
-    window.signOutCloud = async function signOutCloud() { await supabase.auth.signOut(); cloudUser = null; cloudReady = false; document.getElementById('authGate').classList.remove('hidden'); document.getElementById('cloudBadge').classList.add('hidden'); authMessage('Sei uscito. Accedi per continuare.'); }
-    supabase.auth.onAuthStateChange((event, session) => {
+    window.signOutCloud = async function signOutCloud() { await supabaseClient.auth.signOut(); cloudUser = null; cloudReady = false; document.getElementById('authGate').classList.remove('hidden'); document.getElementById('cloudBadge').classList.add('hidden'); authMessage('Sei uscito. Accedi per continuare.'); }
+    supabaseClient.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') { cloudUser = null; cloudReady = false; document.getElementById('authGate').classList.remove('hidden'); document.getElementById('cloudBadge').classList.add('hidden'); }
       else if (event === 'SIGNED_IN' && session && (!cloudUser || cloudUser.id !== session.user.id) && !cloudLoading) setTimeout(() => activateCloudSession(session), 0);
     });
     window.addEventListener('DOMContentLoaded', async () => {
-      const { data } = await supabase.auth.getSession();
+      const { data } = await supabaseClient.auth.getSession();
       if (data.session) await activateCloudSession(data.session);
     });
     const $ = id => document.getElementById(id);
