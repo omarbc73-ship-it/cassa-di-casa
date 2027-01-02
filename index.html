@@ -356,12 +356,7 @@
 
         <details id="dpay" class="group bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
           <summary class="cursor-pointer list-none px-4 py-3.5 flex items-center justify-between gap-2 font-bold select-none">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span>Stipendi <small id="ps" class="font-normal text-slate-500 dark:text-slate-400 ml-1"></small></span>
-              <button type="button" id="openStaffDbBtn" class="px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-300 border border-violet-500/30 text-xs font-semibold hover:bg-violet-500/30 transition">
-                📋 Anagrafica (10)
-              </button>
-            </div>
+            <span>Stipendi <small id="ps" class="font-normal text-slate-500 dark:text-slate-400 ml-1"></small></span>
             <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
           </summary>
           <div id="payGrid" class="px-4 pb-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5"></div>
@@ -543,6 +538,15 @@
     </section>
 
   </main>
+
+  <!-- Accesso all'anagrafica spostato in fondo alla pagina, fuori dalla tendina Stipendi -->
+  <section class="max-w-4xl mx-auto px-4 pt-2 pb-24 sm:pb-8" aria-label="Strumenti aggiuntivi">
+    <div class="border-t border-slate-200 dark:border-slate-800 pt-4 flex justify-center">
+      <button type="button" id="openStaffDbBtn" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/35 text-sm font-semibold hover:bg-violet-500/25 transition">
+        📋 Apri anagrafica dipendenti · 10 nominativi
+      </button>
+    </div>
+  </section>
 
   <!-- Modale movimento (aperto dal tasto in alto) -->
   <div id="txModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="txModalTitle">
@@ -1164,7 +1168,7 @@
       $('fixGrid').innerHTML = FIXED.map(([name, val, dueDay]) => {
         const dDay = Number(dueDay) || 5;
         const isDue = activeMonth <= currentYm && !checks[name] && (activeMonth < currentYm || currentDay >= dDay - 2);
-        if (isDue) dueAlerts.push(`${name} (scad. giorno ${String(dDay).padStart(2, '0')} · ${fmt(val)})`);
+        if (isDue) dueAlerts.push({ kind: 'Spesa fissa', name, day: dDay, amount: val });
         return makeBtn(name, fmt(val), isDue);
       }).join('');
       const paidFix = FIXED.reduce((s, [n, v]) => s + (checks[n] ? v : 0), 0);
@@ -1177,9 +1181,9 @@
         const rec = state.staff && state.staff[name];
         const payDay = Math.max(1, Math.min(31, parseInt(rec?.payDay, 10) || 1));
         const isDue = activeMonth <= currentYm && !checks[name] && (activeMonth < currentYm || currentDay >= payDay - 2);
-        if (isDue) dueAlerts.push(`Stipendio ${name} (giorno ${String(payDay).padStart(2, '0')})`);
         const advancesMonth = getEmployeeAdvancesForMonth(name, activeMonth);
         const netDue = Math.max(0, amount - advancesMonth);
+        if (isDue) dueAlerts.push({ kind: 'Stipendio', name, day: payDay, amount: netDue });
         return `
         <button type="button" data-pay="${esc(name)}" aria-pressed="${!!checks[name]}" title="${esc(name)} · base: ${fmt(amount)} · anticipi mese: ${fmt(advancesMonth)} · saldo: ${fmt(netDue)}" class="pay-btn ${isDue && !checks[name] ? 'ring-2 ring-amber-400' : ''} rounded-xl p-3 text-center shadow-sm border flex flex-col items-center justify-center min-h-[76px] cursor-pointer">
           <span class="font-bold text-sm leading-tight">${esc(name)} ${isDue && !checks[name] ? '⏰' : ''}</span>
@@ -1190,26 +1194,44 @@
       const paidPay = PAYROLL.filter(([n]) => checks[n]).length;
       $('ps').textContent = `Pagati ${paidPay} su ${PAYROLL.length}`;
 
-      // Box scadenzario a tendina in evidenza nella dashboard
+      // Promemoria scadenze: elenco leggibile, separato per spese fisse e stipendi.
       const dueBox = $('dueReminderBox');
       const dueDetails = $('ddue');
       const dueSummary = $('dueSummary');
       const dueCountLabel = $('dueCountLabel');
       if (dueAlerts.length) {
-        dueCountLabel.textContent = `${dueAlerts.length} ${dueAlerts.length === 1 ? 'segnalazione' : 'segnalazioni'}`;
+        const fixedAlerts = dueAlerts.filter(item => item.kind === 'Spesa fissa');
+        const salaryAlerts = dueAlerts.filter(item => item.kind === 'Stipendio');
+        const periodIsPast = activeMonth < currentYm;
+        const periodLabel = periodIsPast ? 'Mese precedente: controlla le voci rimaste non pagate' : 'Questo mese: controlla le prossime scadenze';
+        const renderDueGroup = (title, items) => items.length ? `
+          <section class="space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-slate-300">${title} <span class="font-normal normal-case opacity-80">(${items.length})</span></h3>
+            <ul class="space-y-2">${items.map(item => {
+              const late = periodIsPast || currentDay > item.day;
+              const status = late ? 'SCADUTA' : 'IN SCADENZA';
+              const dateText = `${String(item.day).padStart(2, '0')}/${activeMonth.slice(5, 7)}/${activeMonth.slice(0, 4)}`;
+              return `<li class="flex items-center justify-between gap-3 rounded-xl border border-red-500/25 bg-slate-950/35 px-3 py-2.5">
+                <div class="min-w-0"><p class="font-semibold text-sm text-red-100 break-words">${esc(item.name)}</p><p class="text-[11px] text-slate-300 mt-0.5">Scadenza: ${dateText}</p></div>
+                <div class="shrink-0 text-right"><p class="font-bold text-sm tabular text-white">${fmt(item.amount)}</p><span class="inline-block mt-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold tracking-wide ${late ? 'bg-red-500/20 text-red-200' : 'bg-amber-500/20 text-amber-200'}">${status}</span></div>
+              </li>`;
+            }).join('')}</ul>
+          </section>` : '';
+        dueCountLabel.textContent = `${dueAlerts.length} da controllare`;
         dueCountLabel.className = 'font-bold text-red-300 ml-1';
         dueSummary.className = 'cursor-pointer list-none px-4 py-3.5 flex items-center justify-between gap-2 font-bold select-none bg-red-950/55 text-red-200 border-b border-red-500/35';
         dueDetails.className = 'group border border-red-500/60 bg-red-950/30 rounded-2xl overflow-hidden shadow-sm';
-        dueBox.innerHTML = `<div class="pt-3 space-y-1.5 text-xs text-red-200">
-          <p class="font-bold">Voci ancora in rosso da verificare:</p>
-          <p class="text-[11px] opacity-95 break-words">${dueAlerts.map(esc).join(' · ')}</p>
+        dueBox.innerHTML = `<div class="pt-3 space-y-4 text-xs text-red-100">
+          <p class="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-100">${periodLabel}. Le voci qui sotto non risultano ancora segnate come pagate.</p>
+          ${renderDueGroup('Spese fisse da pagare', fixedAlerts)}
+          ${renderDueGroup('Stipendi da versare', salaryAlerts)}
         </div>`;
       } else {
-        dueCountLabel.textContent = 'Nessuna segnalazione';
-        dueCountLabel.className = 'font-normal text-slate-500 dark:text-slate-400 ml-1';
+        dueCountLabel.textContent = 'Tutto in regola';
+        dueCountLabel.className = 'font-normal text-emerald-500 ml-1';
         dueSummary.className = 'cursor-pointer list-none px-4 py-3.5 flex items-center justify-between gap-2 font-bold select-none';
         dueDetails.className = 'group bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm';
-        dueBox.innerHTML = '<div class="pt-3 text-xs text-slate-400">Nessuna scadenza in sospeso per questo mese.</div>';
+        dueBox.innerHTML = '<div class="pt-3 text-sm text-emerald-600 dark:text-emerald-400">✓ Nessuna spesa fissa o stipendio in scadenza da segnalare per il mese selezionato.</div>';
       }
     }
 
