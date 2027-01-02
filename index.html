@@ -1122,7 +1122,7 @@
 
       const residualPct = mIn > 0 ? (monthNet / mIn) * 100 : 0;
       const barPct = Math.max(0, Math.min(100, residualPct));
-      $('kpiResidualLabel').textContent = mIn > 0 ? `Residuo: ${residualPct.toFixed(1)}%` : (mOut > 0 ? 'Residuo: negativo' : 'Nessuna entrata');
+      $('kpiResidualLabel').textContent = `Residuo: ${fmt(monthNet)}`;
       $('kpiResidualLabel').className = 'shrink-0 text-sm font-bold tabular ' + (monthNet < 0 ? 'text-red-400' : 'text-emerald-400');
       $('residualBar').style.width = `${barPct}%`;
       $('residualBar').className = 'fuel-gauge-fill' + (monthNet < 0 || residualPct <= 15 ? ' is-reserve' : residualPct <= 30 ? ' is-low' : '');
@@ -1309,7 +1309,7 @@
         <div class="min-w-0 flex-1"><p class="font-semibold text-sm break-words">${esc(w.name)}</p><p class="text-xs text-slate-400 mt-0.5">${w.amount > 0 ? fmt(w.amount) : 'Budget non indicato'} · ${esc(formatPeriodLabel(w.month))}</p></div>
         <span class="text-[11px] font-semibold rounded-full border px-2 py-1 ${colors[w.priority] || colors.media}">${w.priority === 'alta' ? 'Alta' : w.priority === 'bassa' ? 'Bassa' : 'Media'}</span>
         <button type="button" data-wish-edit="${esc(w.id)}" aria-label="Modifica desiderio" title="Modifica" class="rounded-lg border border-violet-500/40 px-2.5 py-2 text-xs text-violet-200">✎</button>
-        ${w.done ? '<span class="text-xs font-bold text-emerald-300">🎆 Acquistato questo mese</span>' : `<div class="flex gap-1 flex-wrap"><button type="button" data-wish-done="${esc(w.id)}" class="rounded-lg px-2.5 py-2 text-xs font-semibold bg-emerald-700/25 text-emerald-300">Acquistato</button><button type="button" data-wish-delete="${esc(w.id)}" aria-label="Elimina desiderio" class="rounded-lg border border-slate-700 px-2.5 py-2 text-xs text-red-300">×</button></div>`}
+        ${w.done ? `<div class="flex gap-1 flex-wrap items-center"><span class="text-xs font-bold text-emerald-300">🎆 Acquistato</span><button type="button" data-wish-undo="${esc(w.id)}" class="rounded-lg border border-amber-500/40 px-2.5 py-2 text-xs text-amber-300">↶ Annulla acquisto</button></div>` : `<div class="flex gap-1 flex-wrap"><button type="button" data-wish-done="${esc(w.id)}" class="rounded-lg px-2.5 py-2 text-xs font-semibold bg-emerald-700/25 text-emerald-300">Acquistato</button><button type="button" data-wish-delete="${esc(w.id)}" aria-label="Elimina desiderio" class="rounded-lg border border-slate-700 px-2.5 py-2 text-xs text-red-300">×</button></div>`}
       </div>`).join('') || '<p class="rounded-xl border border-dashed border-slate-700 px-3 py-4 text-center text-sm text-slate-500">Nessun desiderio in lista. Aggiungi qui ciò che vuoi acquistare quando il budget lo permetterà.</p>';
     }
 
@@ -1455,9 +1455,10 @@
 
     $('wishlistList').addEventListener('click', e => {
       const done = e.target.closest('[data-wish-done]');
+      const undo = e.target.closest('[data-wish-undo]');
       const del = e.target.closest('[data-wish-delete]');
       const edit = e.target.closest('[data-wish-edit]');
-      const id = done?.dataset.wishDone || del?.dataset.wishDelete || edit?.dataset.wishEdit;
+      const id = done?.dataset.wishDone || undo?.dataset.wishUndo || del?.dataset.wishDelete || edit?.dataset.wishEdit;
       if (!id) return;
       const item = (state.wishlist || []).find(w => String(w.id) === String(id));
       if (!item) return;
@@ -1469,9 +1470,30 @@
         $('wishName').focus(); $('dwish').open = true;
         return;
       }
-      if (done) { item.done = true; item.completedMonth = activeMonth; showToast('Desiderio segnato come acquistato. Registra la spesa anche in Nuovo movimento per aggiornare il bilancio.'); }
-      else { state.wishlist = state.wishlist.filter(w => String(w.id) !== String(id)); showToast('Desiderio eliminato.'); }
-      saveState(); renderWishlist();
+      if (done) {
+        if (!(Number(item.amount) > 0)) { showToast('Prima inserisci l’importo del desiderio, così l’acquisto può essere registrato nel bilancio.'); return; }
+        showConfirm(`Confermi l’acquisto di “${item.name}” per ${fmt(item.amount)}? Verrà registrata un’uscita nel mese selezionato.`, () => {
+          if (item.done) return;
+          const date = `${activeMonth}-01`;
+          const marker = `WISHLIST:${item.id}`;
+          const already = state.tx.some(x => String(x[3] || '').includes(marker));
+          if (!already) state.tx.push([date, -Math.abs(Number(item.amount)), 'Spese varie', `${item.name} · ${marker}`]);
+          item.done = true; item.completedMonth = activeMonth; item.purchaseMarker = marker;
+          saveState(); renderAll(); showToast('Acquisto registrato e saldo aggiornato.');
+        });
+        return;
+      }
+      if (undo) {
+        showConfirm(`Vuoi annullare l’acquisto di “${item.name}”? L’uscita collegata verrà rimossa.`, () => {
+          const marker = item.purchaseMarker || `WISHLIST:${item.id}`;
+          state.tx = state.tx.filter(x => !String(x[3] || '').includes(marker));
+          item.done = false; delete item.completedMonth; delete item.purchaseMarker;
+          saveState(); renderAll(); showToast('Acquisto annullato e uscita rimossa.');
+        });
+        return;
+      }
+      state.wishlist = state.wishlist.filter(w => String(w.id) !== String(id)); showToast('Desiderio eliminato.');
+      saveState(); renderAll();
     });
 
     function paymentMatcher(name, list) {
