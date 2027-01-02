@@ -305,7 +305,7 @@
         <div class="h-4 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden" role="img" aria-label="Percentuale delle entrate ancora disponibile">
           <div id="residualBar" class="bar-fill h-full rounded-full bg-brand-in dark:bg-brand-inDark" style="width:100%;background-image:linear-gradient(90deg,#16a085,#8b5cf6)"></div>
         </div>
-        <p class="text-[11px] text-slate-400 dark:text-slate-500">La barra mostra la parte delle entrate non ancora utilizzata.</p>
+        <p id="residualReserveNote" class="text-[11px] text-slate-400 dark:text-slate-500">La barra mostra la parte delle entrate non ancora utilizzata (l'ultimo tratto rosso indica la riserva/sforamento).</p>
 
         <!-- 4 icone settimanali (350 TND ciascuna, solo promemoria giroconto Nesrine, escluse da ogni calcolo) -->
         <div class="border-t border-slate-800 pt-3 space-y-2">
@@ -314,8 +314,6 @@
             <span id="weeklyStatus" class="text-[10px] text-slate-400 tabular">0 / 1.400 TND</span>
           </div>
           <div id="weeklyGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-        </div>
-
         <!-- Scadenzario / Promemoria automatico del mese -->
         <div id="dueReminderBox" class="hidden border-t border-slate-800 pt-3"></div>
 
@@ -402,6 +400,25 @@
           <div id="wishlistList" class="space-y-2" aria-live="polite"></div>
         </div>
       </details>
+
+      <!-- Scadenzario / Promemoria automatico del mese in tendina in basso -->
+      <details id="ddue" class="group bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+        <summary id="dueSummary" class="cursor-pointer list-none px-4 py-3.5 flex items-center justify-between gap-2 font-bold select-none">
+          <span>⏰ Promemoria scadenze <small id="dueCountLabel" class="font-normal text-slate-500 dark:text-slate-400 ml-1">Nessuna segnalazione</small></span>
+          <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
+        </summary>
+        <div id="dueReminderBox" class="px-4 pb-4 text-xs text-slate-400">Nessuna scadenza in sospeso per questo mese.</div>
+      </details>
+
+      <!-- Barra inferiore: Anagrafica (10) + Stato Sincronizzato -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-surface-cardLight dark:bg-surface-cardDark px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+        <button type="button" id="openStaffDbBtn" class="px-3 py-2 rounded-xl bg-violet-500/20 text-violet-300 border border-violet-500/30 text-xs font-semibold hover:bg-violet-500/30 transition cursor-pointer">
+          📋 Anagrafica (10)
+        </button>
+        <span id="footerSyncStatus" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">
+          ☁︎ Sincronizzato
+        </span>
+      </div>
 
     </section>
 
@@ -872,13 +889,15 @@
       const { error } = await supabaseClient.from('app_settings').upsert({ user_id: cloudUser.id, currency_code: 'TND', preferences: { app_state: state, app_name: 'Cassa di casa', schema_version: 1 }, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
       if (error) throw error;
       const badge = document.getElementById('cloudBadge'); if (badge) { badge.textContent = '☁︎ Sincronizzato'; badge.classList.remove('text-rose-300'); badge.classList.add('text-emerald-300'); }
+      const footerSync = document.getElementById('footerSyncStatus'); if (footerSync) { footerSync.textContent = '☁︎ Sincronizzato'; footerSync.className = 'inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300'; }
       if (showStatus) showToast('Dati salvati su Supabase.');
     }
     function scheduleCloudSave() {
       if (!cloudReady || !cloudUser || cloudLoading) return;
       const badge = document.getElementById('cloudBadge'); if (badge) { badge.textContent = '☁︎ Salvataggio…'; badge.classList.remove('text-emerald-300'); }
+      const footerSync = document.getElementById('footerSyncStatus'); if (footerSync) { footerSync.textContent = '☁︎ Salvataggio…'; footerSync.className = 'inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300'; }
       clearTimeout(cloudTimer); cloudTimer = setTimeout(async () => {
-        try { await persistCloudState(); } catch (err) { const b=document.getElementById('cloudBadge'); if(b){b.textContent='☁︎ Errore sync';b.classList.add('text-rose-300');} showToast('Errore sincronizzazione: controlla la connessione.'); console.error(err); }
+        try { await persistCloudState(); } catch (err) { const b=document.getElementById('cloudBadge'); if(b){b.textContent='☁︎ Errore sync';b.classList.add('text-rose-300');} const f=document.getElementById('footerSyncStatus'); if(f){f.textContent='☁︎ Errore sync';f.className='inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300';} showToast('Errore sincronizzazione: controlla la connessione.'); console.error(err); }
       }, 650);
     }
     window.signOutCloud = async function signOutCloud() { await supabaseClient.auth.signOut(); cloudUser = null; cloudReady = false; document.getElementById('authGate').classList.remove('hidden'); document.getElementById('cloudBadge').classList.add('hidden'); authMessage('Sei uscito. Accedi per continuare.'); }
@@ -1181,20 +1200,26 @@
       const paidPay = PAYROLL.filter(([n]) => checks[n]).length;
       $('ps').textContent = `Pagati ${paidPay} su ${PAYROLL.length}`;
 
-      // Box scadenzario in evidenza nella dashboard
+      // Box scadenzario a tendina in evidenza nella dashboard
       const dueBox = $('dueReminderBox');
+      const dueDetails = $('ddue');
+      const dueSummary = $('dueSummary');
+      const dueCountLabel = $('dueCountLabel');
       if (dueAlerts.length) {
-        dueBox.classList.remove('hidden');
-        dueBox.innerHTML = `<div class="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-200 flex items-start gap-2">
-          <span class="text-sm leading-none mt-0.5">⏰</span>
-          <div class="min-w-0">
-            <p class="font-bold">Promemoria scadenze (${dueAlerts.length} voci ancora in rosso):</p>
-            <p class="text-[11px] opacity-90 mt-0.5 break-words">${dueAlerts.map(esc).join(' · ')}</p>
-          </div>
+        dueCountLabel.textContent = `${dueAlerts.length} ${dueAlerts.length === 1 ? 'segnalazione' : 'segnalazioni'}`;
+        dueCountLabel.className = 'font-bold text-red-300 ml-1';
+        dueSummary.className = 'cursor-pointer list-none px-4 py-3.5 flex items-center justify-between gap-2 font-bold select-none bg-red-950/55 text-red-200 border-b border-red-500/35';
+        dueDetails.className = 'group border border-red-500/60 bg-red-950/30 rounded-2xl overflow-hidden shadow-sm';
+        dueBox.innerHTML = `<div class="pt-3 space-y-1.5 text-xs text-red-200">
+          <p class="font-bold">Voci ancora in rosso da verificare:</p>
+          <p class="text-[11px] opacity-95 break-words">${dueAlerts.map(esc).join(' · ')}</p>
         </div>`;
       } else {
-        dueBox.classList.add('hidden');
-        dueBox.innerHTML = '';
+        dueCountLabel.textContent = 'Nessuna segnalazione';
+        dueCountLabel.className = 'font-normal text-slate-500 dark:text-slate-400 ml-1';
+        dueSummary.className = 'cursor-pointer list-none px-4 py-3.5 flex items-center justify-between gap-2 font-bold select-none';
+        dueDetails.className = 'group bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm';
+        dueBox.innerHTML = '<div class="pt-3 text-xs text-slate-400">Nessuna scadenza in sospeso per questo mese.</div>';
       }
     }
 
@@ -1499,15 +1524,18 @@
     $('payGrid').addEventListener('click', handleCheckClick(PAYROLL, 'dpay', 'payroll'));
 
     // Toggle delle 4 icone settimanali (rosso <-> verde, completamente fuori dai calcoli)
-    $('weeklyGrid').addEventListener('click', e => {
-      const btn = e.target.closest('button[data-weekly]');
-      if (!btn) return;
-      const key = btn.dataset.weekly;
-      const checks = (state.p[activeMonth] = state.p[activeMonth] || {});
-      checks[key] = !(checks[key] === true);
-      saveState();
-      renderDashboard();
-    });
+    const weeklyGridEl = $('weeklyGrid');
+    if (weeklyGridEl) {
+      weeklyGridEl.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-weekly]');
+        if (!btn) return;
+        const key = btn.dataset.weekly;
+        const checks = (state.p[activeMonth] = state.p[activeMonth] || {});
+        checks[key] = !(checks[key] === true);
+        saveState();
+        renderDashboard();
+      });
+    }
 
     $('varGrid').addEventListener('click', e => {
       const btn = e.target.closest('[data-var-toggle]');
