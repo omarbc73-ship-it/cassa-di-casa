@@ -286,6 +286,9 @@
       <button type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2" data-tab="movimenti" role="tab" aria-selected="false">
         <span>🧾</span> Movimenti
       </button>
+      <button type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2" data-tab="gestore" role="tab" aria-selected="false">
+        <span>🧭</span> Il mio Gestore
+      </button>
       <button type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2" data-tab="dati" role="tab" aria-selected="false">
         <span>💾</span> Dati &amp; Backup
       </button>
@@ -415,6 +418,54 @@
 
 
 
+    </section>
+
+    <!-- ===================== SCHEDA: IL MIO GESTORE FINANZIARIO ===================== -->
+    <section id="tab-gestore" class="hidden space-y-5">
+      <div class="rounded-2xl p-5 bg-gradient-to-br from-indigo-600/20 via-violet-600/10 to-cyan-500/10 border border-indigo-400/30">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-xs uppercase tracking-widest text-indigo-500 dark:text-indigo-300 font-bold">Il mio Gestore Finanziario</p>
+            <h2 class="text-xl font-bold mt-1">La tua situazione, in un colpo d’occhio</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Analisi basata sui movimenti già presenti in Cassa di casa.</p>
+          </div>
+          <label class="text-xs font-semibold">Periodo
+            <select id="managerPeriod" class="block mt-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"></select>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="rounded-2xl p-4 border border-slate-200 dark:border-slate-800 bg-surface-cardLight dark:bg-surface-cardDark">
+          <p class="text-xs text-slate-500">Entrate</p><p id="mgrIncome" class="text-xl font-bold text-emerald-500 mt-1 tabular">0 TND</p>
+        </div>
+        <div class="rounded-2xl p-4 border border-slate-200 dark:border-slate-800 bg-surface-cardLight dark:bg-surface-cardDark">
+          <p class="text-xs text-slate-500">Uscite</p><p id="mgrExpense" class="text-xl font-bold text-rose-500 mt-1 tabular">0 TND</p>
+        </div>
+        <div class="rounded-2xl p-4 border border-slate-200 dark:border-slate-800 bg-surface-cardLight dark:bg-surface-cardDark">
+          <p class="text-xs text-slate-500">Residuo</p><p id="mgrBalance" class="text-xl font-bold mt-1 tabular">0 TND</p><p id="mgrSavingRate" class="text-xs text-slate-500 mt-1">Risparmio: 0%</p>
+        </div>
+      </div>
+
+      <div class="rounded-2xl p-4 border border-slate-200 dark:border-slate-800 bg-surface-cardLight dark:bg-surface-cardDark space-y-3">
+        <div><h3 class="font-bold">Andamento degli ultimi 12 mesi</h3><p class="text-xs text-slate-500 mt-1">Entrate e uscite mensili registrate.</p></div>
+        <div id="mgrTrend" class="space-y-3"></div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-2xl p-4 border border-slate-200 dark:border-slate-800 bg-surface-cardLight dark:bg-surface-cardDark space-y-3">
+          <h3 class="font-bold">Dove finiscono i soldi</h3><div id="mgrCategories" class="space-y-3"></div>
+        </div>
+        <div class="rounded-2xl p-4 border border-slate-200 dark:border-slate-800 bg-surface-cardLight dark:bg-surface-cardDark space-y-3">
+          <h3 class="font-bold">Analisi e indicazioni</h3><div id="mgrInsights" class="space-y-2 text-sm"></div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl p-4 border border-dashed border-indigo-400/50 bg-indigo-500/5 space-y-2">
+        <h3 class="font-bold">Obiettivi di risparmio</h3>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Questa prima versione mostra il bilancio e le tendenze. La gestione di obiettivi con importi e traguardi sarà aggiunta in un passaggio successivo, senza confonderla con la Lista dei desideri.</p>
+      </div>
+      <p class="text-[11px] text-slate-500">Le analisi sono indicative e utilizzano esclusivamente i movimenti registrati. Non vengono creati o modificati dati finanziari.</p>
     </section>
 
     <!-- ===================== SCHEDA: GRAFICI ===================== -->
@@ -613,6 +664,9 @@
     </button>
     <button type="button" class="tab-btn flex-1 py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-0.5" data-tab="movimenti" role="tab" aria-selected="false">
       <span class="text-base">🧾</span>Movimenti
+    </button>
+    <button type="button" class="tab-btn flex-1 py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-0.5" data-tab="gestore" role="tab" aria-selected="false">
+      <span class="text-base">🧭</span>Gestore
     </button>
     <button type="button" class="tab-btn flex-1 py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-0.5" data-tab="dati" role="tab" aria-selected="false">
       <span class="text-base">💾</span>Dati
@@ -1043,7 +1097,7 @@
 
     // Navigazione a schede
     function switchTab(tabName) {
-      ['dashboard', 'grafici', 'movimenti', 'dati'].forEach(t => {
+      ['dashboard', 'gestore', 'grafici', 'movimenti', 'dati'].forEach(t => {
         $('tab-' + t).classList.toggle('hidden', t !== tabName);
       });
       document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -2092,12 +2146,68 @@
       });
     });
 
+    function renderFinancialManager() {
+      const period = $('managerPeriod');
+      if (!period) return;
+      const months = getMonths();
+      const years = [...new Set(months.map(m => m.slice(0, 4)))].sort().reverse();
+      const options = [
+        ...months.map(m => `<option value="${m}">${esc(formatPeriodLabel(m))}</option>`),
+        ...years.map(y => `<option value="${y}">Anno ${y}</option>`),
+        '<option value="all">Tutto il periodo</option>'
+      ];
+      const previous = period.value;
+      period.innerHTML = options.join('');
+      const chosen = previous && options.some(o => o.includes(`value="${previous}"`)) ? previous : activePeriod;
+      period.value = chosen === '' ? 'all' : chosen;
+      const key = period.value;
+      const tx = state.tx.filter(r => key === 'all' || (key.length === 4 ? r[0].startsWith(key) : r[0].slice(0,7) === key));
+      const income = sumTx(tx.filter(r => r[1] > 0));
+      const expense = -sumTx(tx.filter(r => r[1] < 0));
+      const balance = income - expense;
+      $('mgrIncome').textContent = '+' + fmt(income);
+      $('mgrExpense').textContent = '-' + fmt(expense);
+      $('mgrBalance').textContent = (balance > 0 ? '+' : '') + fmt(balance);
+      $('mgrBalance').className = 'text-xl font-bold mt-1 tabular ' + (balance >= 0 ? 'text-emerald-500' : 'text-rose-500');
+      $('mgrSavingRate').textContent = `Risparmio: ${income > 0 ? (balance / income * 100).toFixed(1) : '0.0'}%`;
+
+      const monthKeys = [...new Set(state.tx.map(r => r[0].slice(0,7)))].sort().slice(-12);
+      $('mgrTrend').innerHTML = monthKeys.length ? monthKeys.map(m => {
+        const rows = state.tx.filter(r => r[0].startsWith(m));
+        const inc = sumTx(rows.filter(r => r[1] > 0));
+        const out = -sumTx(rows.filter(r => r[1] < 0));
+        const max = Math.max(inc, out, 1);
+        return `<div class="space-y-1"><div class="flex justify-between text-xs"><span class="font-semibold">${esc(formatPeriodLabel(m))}</span><span class="tabular text-slate-500">+${fmt(inc)} / -${fmt(out)}</span></div>
+          <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${Math.max(0,inc/max*100)}%"></div></div>
+          <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-rose-500 rounded-full" style="width:${Math.max(0,out/max*100)}%"></div></div></div>`;
+      }).join('') : '<p class="text-sm text-slate-500">Non ci sono ancora movimenti da analizzare.</p>';
+
+      const cats = {};
+      tx.filter(r => r[1] < 0).forEach(r => { const c = String(r[2] || 'Altro'); cats[c] = (cats[c] || 0) + Math.abs(r[1]); });
+      const ranked = Object.entries(cats).sort((a,b) => b[1]-a[1]);
+      $('mgrCategories').innerHTML = ranked.length ? ranked.slice(0,8).map(([name,value]) => `<div><div class="flex justify-between gap-2 text-xs mb-1"><span class="truncate">${esc(name)}</span><b class="tabular">${fmt(value)}</b></div><div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-violet-500 rounded-full" style="width:${expense ? value/expense*100 : 0}%"></div></div></div>`).join('') : '<p class="text-sm text-slate-500">Nessuna uscita nel periodo selezionato.</p>';
+
+      const insights = [];
+      if (!tx.length) insights.push('Non risultano movimenti nel periodo selezionato.');
+      else {
+        insights.push(balance >= 0 ? `Il saldo del periodo è positivo di ${fmt(balance)}.` : `Le uscite superano le entrate di ${fmt(Math.abs(balance))}.`);
+        if (ranked.length) insights.push(`La categoria con più uscite è “${esc(ranked[0][0])}” (${fmt(ranked[0][1])}).`);
+        const active = new Set(tx.map(r => r[0].slice(0,7))).size;
+        if (active > 1) insights.push(`I dati selezionati coprono ${active} mesi: il confronto aiuta a individuare le variazioni.`);
+        else insights.push('Per confronti e previsioni più attendibili serviranno più mesi di movimenti registrati.');
+      }
+      $('mgrInsights').innerHTML = insights.map(t => `<div class="rounded-xl bg-slate-100 dark:bg-slate-900/70 p-3">${t}</div>`).join('');
+    }
+
+    $('managerPeriod')?.addEventListener('change', renderFinancialManager);
+
     function renderAll() {
       renderPeriodSelect();
       renderCategoryOptions();
       renderDashboard();
       renderCharts();
       renderMovements();
+      renderFinancialManager();
     }
 
     // Avvio
