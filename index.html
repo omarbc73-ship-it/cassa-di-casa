@@ -115,7 +115,6 @@
     @keyframes sparkle { from { opacity:.25; transform:scale(.7) rotate(-8deg); } to { opacity:1; transform:scale(1.15) rotate(8deg); } }
     @media (prefers-reduced-motion: reduce) { .fireworks::before,.fireworks::after { animation:none; } }
 
-
     /* Restyling ispirato al riferimento BudgetPlanner: dashboard scura, pannelli compatti e viola. */
     body, .dark body { background:#08080d !important; background-image:radial-gradient(ellipse at 50% -20%,rgba(111,65,190,.30),transparent 55%) !important; color:#f4f1fa; }
     header, .dark header { background:rgba(8,8,13,.96) !important; border-color:#262330 !important; }
@@ -307,6 +306,19 @@
           <div id="residualBar" class="bar-fill h-full rounded-full bg-brand-in dark:bg-brand-inDark" style="width:100%;background-image:linear-gradient(90deg,#16a085,#8b5cf6)"></div>
         </div>
         <p class="text-[11px] text-slate-400 dark:text-slate-500">La barra mostra la parte delle entrate non ancora utilizzata.</p>
+
+        <!-- 4 icone settimanali (350 TND ciascuna, solo promemoria giroconto Nesrine, escluse da ogni calcolo) -->
+        <div class="border-t border-slate-800 pt-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Prelievi settimanali casa · giroconto Nesrine (fuori calcolo)</p>
+            <span id="weeklyStatus" class="text-[10px] text-slate-400 tabular">0 / 1.400 TND</span>
+          </div>
+          <div id="weeklyGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- Scadenzario / Promemoria automatico del mese -->
+        <div id="dueReminderBox" class="hidden border-t border-slate-800 pt-3"></div>
+
         <div class="border-t border-slate-800 pt-3">
           <div class="flex items-center justify-between gap-2 mb-2">
             <p class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">♡ Prossimi desideri · fuori budget</p>
@@ -338,7 +350,12 @@
 
         <details id="dpay" class="group bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
           <summary class="cursor-pointer list-none px-4 py-3.5 flex items-center justify-between gap-2 font-bold select-none">
-            <span>Stipendi <small id="ps" class="font-normal text-slate-500 dark:text-slate-400 ml-1"></small></span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span>Stipendi <small id="ps" class="font-normal text-slate-500 dark:text-slate-400 ml-1"></small></span>
+              <button type="button" id="openStaffDbBtn" class="px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-300 border border-violet-500/30 text-xs font-semibold hover:bg-violet-500/30 transition">
+                📋 Anagrafica (10)
+              </button>
+            </div>
             <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
           </summary>
           <div id="payGrid" class="px-4 pb-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5"></div>
@@ -390,6 +407,15 @@
 
     <!-- ===================== SCHEDA: GRAFICI ===================== -->
     <section id="tab-grafici" class="hidden space-y-5">
+      <!-- Riepilogo annuale e confronto anno su anno -->
+      <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="mb-3">
+          <h2 class="text-base font-bold">Riepilogo annuale e confronto anno su anno</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Totali annui, media mensile e tasso di risparmio per ogni anno presente in archivio</p>
+        </div>
+        <div id="yearlyComparison" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
       <!-- Andamento mensile ultimi 6 mesi -->
       <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
@@ -501,7 +527,7 @@
 
   </main>
 
-  <!-- Modale movimento (aperto dal tasto blu in alto) -->
+  <!-- Modale movimento (aperto dal tasto in alto) -->
   <div id="txModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="txModalTitle">
     <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-5 max-w-lg w-full shadow-xl space-y-4">
       <div class="flex items-center justify-between gap-2">
@@ -536,6 +562,23 @@
         <button type="button" id="confirmCancel" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold">Annulla</button>
         <button type="button" id="confirmOk" class="px-4 py-2 rounded-xl bg-brand text-white text-sm font-semibold">Conferma</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modale Database Anagrafica Stipendi (10 voci + allegati graffetta) -->
+  <div id="staffModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="staffModalTitle">
+    <div class="bg-surface-cardLight dark:bg-surface-cardDark border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 max-w-3xl w-full max-h-[90vh] flex flex-col shadow-xl">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h2 id="staffModalTitle" class="text-base sm:text-lg font-bold">Database Anagrafica Stipendi (10 nominativi)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Telefono, ruolo, stipendio base, documenti e allegati salvati anche nel cloud</p>
+        </div>
+        <button type="button" id="closeStaffModal" aria-label="Chiudi anagrafica" class="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">×</button>
+      </div>
+      <div class="py-2.5">
+        <input id="staffSearchInput" type="search" placeholder="Cerca per nome, telefono, ruolo o CIN..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm">
+      </div>
+      <div id="staffList" class="flex-1 overflow-y-auto space-y-3 pr-1"></div>
     </div>
   </div>
 
@@ -674,7 +717,6 @@
     ];
 
     const STORAGE_KEY = 'cassa-app-v1';
-    // Chiave publishable pubblica: la protezione dei dati è affidata alle policy RLS del database.
     const SUPABASE_URL = 'https://vuuzeiwyyjvdnjtytgqm.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_nWSoLJNTHWkkxdp7X6HEhQ_l_RsNble';
     if (!window.supabase || typeof window.supabase.createClient !== 'function') {
@@ -682,6 +724,81 @@
     }
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
     let cloudUser = null, cloudReady = false, cloudTimer = null, authMode = document.getElementById('authForm').dataset.mode || 'login', cloudLoading = false;
+
+    const $ = id => document.getElementById(id);
+
+    const PAYROLL = [
+      ['Semi', 850, /\bsemi\b/i], ['Driss', 2000, /driss/i], ['Farouk', 570, /farouk/i],
+      ['Aziz', 650, /aziz/i], ['Jamila', 600, /jamila/i], ['Hasin', 2500, /hasin/i],
+      ['Sihem', 750, /sihem/i], ['Mohsen', 600, /mohsen/i],
+      ['Mohamedali', 600, /(mohamed|muhamed) ?ali\b/i],
+      ['Muhamed-resto', 1400, /(mohamed|muhamed)[ -]?resto/i]
+    ];
+
+    const FIXED = [
+      ['Suzuki', 1200, 5], ['Scuola', 1000, 5], ['Stipendio-nesrine', 1400, 1],
+      ['Inda', 500, 10], ['Mariem', 1000, 10]
+    ];
+
+    const WEEKLY_ALLOWANCE = [
+      ['w1', '1ª settimana', 350],
+      ['w2', '2ª settimana', 350],
+      ['w3', '3ª settimana', 350],
+      ['w4', '4ª settimana', 350]
+    ];
+
+    const VARIABLE = [
+      ['Casa', ['Casa']], ['Vestiti', ['Abbigliamento']],
+      ['Divertimento', ['Intrattenimento']], ['Doposcuola', /doposcuola|etude/i],
+      ['Alimentari', ['Alimentari']], ['Salute', ['Salute']],
+      ['Bollette', ['Bollette']], ['Trasporti', ['Trasporti']],
+      ['Regali', ['Regali']], ['Ristorante', ['Ristorante']],
+      ['Animali', ['Animali']], ['Comunicazioni', ['Comunicazioni']]
+    ];
+
+    const CAT_MAP = {
+      taxi: 'Trasporti', trasporti: 'Trasporti',
+      vestiti: 'Abbigliamento', abbigliamento: 'Abbigliamento',
+      alimentaire: 'Alimentari', alimentari: 'Alimentari',
+      bollette: 'Bollette', casa: 'Casa', salute: 'Salute',
+      stipendio: 'Stipendio', comunicazioni: 'Comunicazioni',
+      intrattenimento: 'Intrattenimento', ristorante: 'Ristorante',
+      animali: 'Animali', regali: 'Regali', sport: 'Sport',
+      auto: 'Auto', depositi: 'Depositi', igiene: 'Igiene'
+    };
+
+    function buildDefaultStaff() {
+      const defaults = {};
+      PAYROLL.forEach(([name, base]) => {
+        defaults[name] = {
+          name,
+          phone: '',
+          role: '',
+          baseSalary: base,
+          payDay: '01',
+          cin: '',
+          iban: '',
+          startDate: '',
+          notes: '',
+          attachments: []
+        };
+      });
+      return defaults;
+    }
+
+    function normalizeStaffMap(rawStaff) {
+      const base = buildDefaultStaff();
+      if (rawStaff && typeof rawStaff === 'object') {
+        Object.keys(base).forEach(k => {
+          if (rawStaff[k] && typeof rawStaff[k] === 'object') {
+            base[k] = Object.assign({}, base[k], rawStaff[k], {
+              attachments: Array.isArray(rawStaff[k].attachments) ? rawStaff[k].attachments : []
+            });
+          }
+        });
+      }
+      return base;
+    }
 
     function authMessage(message, isError=false) {
       const el = document.getElementById('authMessage'); if (el) { el.textContent = message; el.className = 'mt-4 min-h-5 text-sm ' + (isError ? 'text-rose-300' : 'text-emerald-300'); }
@@ -709,7 +826,6 @@
 
     async function activateCloudSession(session) {
       if (!session || !session.user) return;
-      // Evita due sincronizzazioni contemporanee per lo stesso evento SIGNED_IN.
       if (cloudLoading && cloudUser && cloudUser.id === session.user.id) return;
       cloudLoading = true; cloudUser = session.user; cloudReady = false;
       authMessage('Caricamento dei dati…');
@@ -718,7 +834,6 @@
         if (error) throw error;
         const remoteState = data && data.preferences && data.preferences.app_state;
         if (remoteState && Array.isArray(remoteState.tx)) {
-          // Prima di usare lo stato remoto, conserva una copia locale non sovrascrivibile.
           const localSnapshot = localStorage.getItem(STORAGE_KEY);
           if (localSnapshot) {
             const backupKey = 'cassa-app-local-backup-' + new Date().toISOString().slice(0,10);
@@ -728,7 +843,6 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           showToast('Dati caricati da Supabase. Copia locale precedente conservata.');
         } else {
-          // Primo accesso: conserva e trasferisce i dati locali/storici già caricati.
           await persistCloudState(true);
           showToast('Dati di questo dispositivo copiati su Supabase.');
         }
@@ -744,7 +858,14 @@
     }
     function normalizeCloudState(value) {
       const tx = Array.isArray(value.tx) ? value.tx.filter(r => Array.isArray(r) && r.length >= 3 && /^\d{4}-\d{2}-\d{2}$/.test(r[0]) && Number.isFinite(+r[1])).map(r => [r[0], +r[1], normCat(r[2]), String(r[3] || '')]) : [];
-      return { tx, b: value.b && typeof value.b === 'object' ? value.b : {}, p: value.p && typeof value.p === 'object' ? value.p : {}, wishlist: Array.isArray(value.wishlist) ? value.wishlist : [], theme: value.theme || 'dark' };
+      return {
+        tx,
+        b: value.b && typeof value.b === 'object' ? value.b : {},
+        p: value.p && typeof value.p === 'object' ? value.p : {},
+        wishlist: Array.isArray(value.wishlist) ? value.wishlist : [],
+        staff: normalizeStaffMap(value.staff),
+        theme: value.theme || 'dark'
+      };
     }
     async function persistCloudState(showStatus=false) {
       if (!cloudUser) return;
@@ -769,40 +890,6 @@
       const { data } = await supabaseClient.auth.getSession();
       if (data.session) await activateCloudSession(data.session);
     });
-    const $ = id => document.getElementById(id);
-
-    const PAYROLL = [
-      ['Semi', 850, /\bsemi\b/i], ['Driss', 2000, /driss/i], ['Farouk', 570, /farouk/i],
-      ['Aziz', 650, /aziz/i], ['Jamila', 600, /jamila/i], ['Hasin', 2500, /hasin/i],
-      ['Sihem', 750, /sihem/i], ['Mohsen', 600, /mohsen/i],
-      ['Mohamedali', 600, /(mohamed|muhamed) ?ali\b/i],
-      ['Muhamed-resto', 1400, /(mohamed|muhamed)[ -]?resto/i]
-    ];
-
-    const FIXED = [
-      ['Suzuki', 1200], ['Scuola', 1000], ['Stipendio-nesrine', 1400],
-      ['Inda', 500], ['Mariem', 1000]
-    ];
-
-    const VARIABLE = [
-      ['Casa', ['Casa']], ['Vestiti', ['Abbigliamento']],
-      ['Divertimento', ['Intrattenimento']], ['Doposcuola', /doposcuola|etude/i],
-      ['Alimentari', ['Alimentari']], ['Salute', ['Salute']],
-      ['Bollette', ['Bollette']], ['Trasporti', ['Trasporti']],
-      ['Regali', ['Regali']], ['Ristorante', ['Ristorante']],
-      ['Animali', ['Animali']], ['Comunicazioni', ['Comunicazioni']]
-    ];
-
-    const CAT_MAP = {
-      taxi: 'Trasporti', trasporti: 'Trasporti',
-      vestiti: 'Abbigliamento', abbigliamento: 'Abbigliamento',
-      alimentaire: 'Alimentari', alimentari: 'Alimentari',
-      bollette: 'Bollette', casa: 'Casa', salute: 'Salute',
-      stipendio: 'Stipendio', comunicazioni: 'Comunicazioni',
-      intrattenimento: 'Intrattenimento', ristorante: 'Ristorante',
-      animali: 'Animali', regali: 'Regali', sport: 'Sport',
-      auto: 'Auto', depositi: 'Depositi', igiene: 'Igiene'
-    };
 
     function normCat(c) {
       const t = String(c || 'Altro').trim();
@@ -869,6 +956,7 @@
       b: {},
       p: {},
       wishlist: [],
+      staff: buildDefaultStaff(),
       theme: 'dark'
     };
     let undoItem = null;
@@ -895,6 +983,7 @@
               b: parsed.b && typeof parsed.b === 'object' ? parsed.b : {},
               p: parsed.p && typeof parsed.p === 'object' ? parsed.p : {},
               wishlist: Array.isArray(parsed.wishlist) ? parsed.wishlist.filter(w => w && typeof w.name === 'string').map(w => ({ id: String(w.id || (Date.now() + Math.random())), name: w.name.slice(0,90), amount: Math.max(0, Number(w.amount) || 0), priority: ['alta','media','bassa'].includes(w.priority) ? w.priority : 'media', month: /^\d{4}-\d{2}$/.test(w.month) ? w.month : '2026-12', done: !!w.done, icon: typeof w.icon === 'string' && w.icon ? w.icon : '🎁', completedMonth: /^\d{4}-\d{2}$/.test(w.completedMonth) ? w.completedMonth : undefined })) : [],
+              staff: normalizeStaffMap(parsed.staff),
               theme: parsed.theme || 'dark'
             };
           }
@@ -979,10 +1068,14 @@
       $('periodSelect').value = activePeriod;
     }
 
-    // Render Dashboard (KPI + Spese varie, fisse, stipendi)
+    function getStaffBase(name, defVal) {
+      const rec = state.staff && state.staff[name];
+      const v = rec && Number(rec.baseSalary);
+      return v > 0 ? v : (defVal || 0);
+    }
+
+    // Render Dashboard (KPI + Prelievi settimanali + Spese varie, fisse, stipendi)
     function renderDashboard() {
-      // Un solo selettore: quello in alto vicino al pulsante tema.
-      // Il mese delle spunte e del riepilogo segue sempre il periodo globale.
       const ms = getMonths();
       if (activePeriod.length === 7) {
         activeMonth = activePeriod;
@@ -1001,7 +1094,6 @@
       const mOut = -sumTx(out);
       const monthNet = mIn - mOut;
 
-      // I valori mostrati in basso e la barra usano esattamente gli stessi totali.
       $('kpiIn').textContent = '+' + fmt(mIn);
       $('kpiInCount').textContent = `${inc.length} ${inc.length === 1 ? 'entrata' : 'entrate'}`;
       $('kpiOut').textContent = '-' + fmt(mOut);
@@ -1010,7 +1102,6 @@
       $('kpiNet').className = 'mt-1 text-sm sm:text-base font-bold tabular ' + (monthNet < 0 ? 'text-brand-out dark:text-brand-outDark' : 'text-brand-in dark:text-brand-inDark');
       $('kpiPeriodLabel').textContent = formatPeriodLabel(activeMonth);
 
-      // Residuo = saldo / entrate. La percentuale può essere negativa se le uscite superano le entrate.
       const residualPct = mIn > 0 ? (monthNet / mIn) * 100 : 0;
       const barPct = Math.max(0, Math.min(100, residualPct));
       $('kpiResidualLabel').textContent = mIn > 0 ? `Residuo: ${residualPct.toFixed(1)}%` : (mOut > 0 ? 'Residuo: negativo' : 'Nessuna entrata');
@@ -1025,8 +1116,19 @@
 
       const checks = (state.p[activeMonth] = state.p[activeMonth] || {});
 
+      // 4 icone settimanali da 350 TND (non entrano in nessun calcolo del saldo/uscite)
+      $('weeklyGrid').innerHTML = WEEKLY_ALLOWANCE.map(([key, label, amount]) => {
+        const isDone = checks[key] === true;
+        return `
+        <button type="button" data-weekly="${esc(key)}" aria-pressed="${isDone}" class="pay-btn rounded-xl px-2.5 py-2 text-center shadow-sm border flex flex-col items-center justify-center min-h-[54px] cursor-pointer">
+          <span class="font-bold text-xs leading-tight">${esc(label)}</span>
+          <span class="text-[11px] opacity-95 mt-0.5 tabular">${fmt(amount)} · ${isDone ? '✓ Prelevato' : 'Da prelevare'}</span>
+        </button>`;
+      }).join('');
+      const weeklyDoneSum = WEEKLY_ALLOWANCE.reduce((s, [key, , amount]) => s + (checks[key] === true ? amount : 0), 0);
+      $('weeklyStatus').textContent = `${fmt(weeklyDoneSum)} / ${fmt(1400)}`;
+
       // Spese varie
-      const spentFor = matcher => -sumTx(mTx.filter(x => x[1] < 0 && (matcher.test ? matcher.test(x[3]) : matcher.includes(x[2])))) || 0;
       let totVar = 0;
       $('varGrid').innerHTML = VARIABLE.map(([name, m], idx) => {
         const matches = mTx.filter(x => x[1] < 0 && (m.test ? m.test(String(x[3] || '') + ' ' + String(x[2] || '')) : m.some(cat => normCat(x[2]) === normCat(cat) || String(x[3] || '').toLowerCase().includes(String(cat).toLowerCase()))));
@@ -1038,33 +1140,106 @@
       $('vs').textContent = `${VARIABLE.length} voci · ${fmt(totVar)}`;
 
       // Spese fisse
-      const makeBtn = (name, info) => `
-        <button type="button" data-pay="${esc(name)}" aria-pressed="${!!checks[name]}" class="pay-btn rounded-xl p-3 text-center shadow-sm border flex flex-col items-center justify-center min-h-[68px]">
-          <span class="font-bold text-sm leading-tight">${esc(name)}</span>
+      const makeBtn = (name, info, isDueSoon) => `
+        <button type="button" data-pay="${esc(name)}" aria-pressed="${!!checks[name]}" class="pay-btn ${isDueSoon && !checks[name] ? 'ring-2 ring-amber-400' : ''} rounded-xl p-3 text-center shadow-sm border flex flex-col items-center justify-center min-h-[68px] cursor-pointer">
+          <span class="font-bold text-sm leading-tight">${esc(name)} ${isDueSoon && !checks[name] ? '⏰' : ''}</span>
           <span class="text-[11px] opacity-95 mt-0.5">${checks[name] ? '✓ Pagato' : 'Non pagato'}</span>
           <span class="text-[11px] opacity-85 tabular">${info}</span>
         </button>`;
 
-      $('fixGrid').innerHTML = FIXED.map(([name, val]) => makeBtn(name, fmt(val))).join('');
+      const todayStr = new Date().toLocaleDateString('sv');
+      const currentYm = todayStr.slice(0, 7);
+      const currentDay = Number(todayStr.slice(8, 10));
+      const dueAlerts = [];
+
+      $('fixGrid').innerHTML = FIXED.map(([name, val, dueDay]) => {
+        const dDay = Number(dueDay) || 5;
+        const isDue = activeMonth <= currentYm && !checks[name] && (activeMonth < currentYm || currentDay >= dDay - 2);
+        if (isDue) dueAlerts.push(`${name} (scad. giorno ${String(dDay).padStart(2, '0')} · ${fmt(val)})`);
+        return makeBtn(name, fmt(val), isDue);
+      }).join('');
       const paidFix = FIXED.reduce((s, [n, v]) => s + (checks[n] ? v : 0), 0);
       const totFix = FIXED.reduce((s, f) => s + f[1], 0);
       $('fs').textContent = `Pagato ${fmt(paidFix)} di ${fmt(totFix)}`;
 
-      // Stipendi: mostra l'ultimo importo registrato per ciascuna persona,
-      // anche quando nel mese selezionato non è ancora presente un movimento.
-      $('payGrid').innerHTML = PAYROLL.map(([name, amount]) => `
-        <button type="button" data-pay="${esc(name)}" aria-pressed="${!!checks[name]}" title="${esc(name)} · stipendio mensile fisso: ${fmt(amount)}" class="pay-btn rounded-xl p-3 text-center shadow-sm border flex flex-col items-center justify-center min-h-[76px]">
-          <span class="font-bold text-sm leading-tight">${esc(name)} <span aria-label="Informazioni stipendio" class="inline-flex items-center justify-center rounded-full border border-white/60 w-4 h-4 text-[10px]">ⓘ</span></span>
-          <span class="text-[11px] opacity-95 mt-0.5">${checks[name] ? '✓ Ricevuto' : 'Non ricevuto'}</span>
-          <span class="text-[11px] opacity-90 tabular">${fmt(amount)} / mese</span>
-        </button>`).join('');
+      // Stipendi (calcola anche eventuali anticipi del mese e segnala scadenze)
+      $('payGrid').innerHTML = PAYROLL.map(([name, defAmount]) => {
+        const amount = getStaffBase(name, defAmount);
+        const rec = state.staff && state.staff[name];
+        const payDay = Math.max(1, Math.min(31, parseInt(rec?.payDay, 10) || 1));
+        const isDue = activeMonth <= currentYm && !checks[name] && (activeMonth < currentYm || currentDay >= payDay - 2);
+        if (isDue) dueAlerts.push(`Stipendio ${name} (giorno ${String(payDay).padStart(2, '0')})`);
+        const advancesMonth = getEmployeeAdvancesForMonth(name, activeMonth);
+        const netDue = Math.max(0, amount - advancesMonth);
+        return `
+        <button type="button" data-pay="${esc(name)}" aria-pressed="${!!checks[name]}" title="${esc(name)} · base: ${fmt(amount)} · anticipi mese: ${fmt(advancesMonth)} · saldo: ${fmt(netDue)}" class="pay-btn ${isDue && !checks[name] ? 'ring-2 ring-amber-400' : ''} rounded-xl p-3 text-center shadow-sm border flex flex-col items-center justify-center min-h-[76px] cursor-pointer">
+          <span class="font-bold text-sm leading-tight">${esc(name)} ${isDue && !checks[name] ? '⏰' : ''} <span aria-label="Informazioni stipendio" class="inline-flex items-center justify-center rounded-full border border-white/60 w-4 h-4 text-[10px]">ⓘ</span></span>
+          <span class="text-[11px] opacity-95 mt-0.5">${checks[name] ? '✓ Ricevuto' : (advancesMonth > 0 ? `Anticipo ${fmt(advancesMonth)}` : 'Non ricevuto')}</span>
+          <span class="text-[11px] opacity-90 tabular">${advancesMonth > 0 && !checks[name] ? `Saldo: ${fmt(netDue)}` : `${fmt(amount)} / mese`}</span>
+        </button>`;
+      }).join('');
       const paidPay = PAYROLL.filter(([n]) => checks[n]).length;
       $('ps').textContent = `Pagati ${paidPay} su ${PAYROLL.length}`;
+
+      // Box scadenzario in evidenza nella dashboard
+      const dueBox = $('dueReminderBox');
+      if (dueAlerts.length) {
+        dueBox.classList.remove('hidden');
+        dueBox.innerHTML = `<div class="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-200 flex items-start gap-2">
+          <span class="text-sm leading-none mt-0.5">⏰</span>
+          <div class="min-w-0">
+            <p class="font-bold">Promemoria scadenze (${dueAlerts.length} voci ancora in rosso):</p>
+            <p class="text-[11px] opacity-90 mt-0.5 break-words">${dueAlerts.map(esc).join(' · ')}</p>
+          </div>
+        </div>`;
+      } else {
+        dueBox.classList.add('hidden');
+        dueBox.innerHTML = '';
+      }
+    }
+
+    // Helper per storico, anticipi e ricevuta WhatsApp per dipendente
+    function getEmployeeHistory(name) {
+      const re = paymentMatcher(name, PAYROLL);
+      return state.tx
+        .filter(x => x[1] > 0 && (normCat(x[2]) === 'Stipendio' || re.test(String(x[3] || ''))) && re.test(String(x[3] || '')))
+        .slice()
+        .sort((a, b) => String(b[0]).localeCompare(String(a[0])));
+    }
+
+    function getEmployeeAdvancesForMonth(name, ym) {
+      const re = paymentMatcher(name, PAYROLL);
+      return sumTx(
+        state.tx.filter(x =>
+          x[0].slice(0, 7) === ym &&
+          x[1] > 0 &&
+          re.test(String(x[3] || '')) &&
+          /anticipo|avance/i.test(String(x[3] || ''))
+        )
+      );
+    }
+
+    function buildWhatsAppReceiptUrl(rec) {
+      const base = getStaffBase(rec.name, 0);
+      const advances = getEmployeeAdvancesForMonth(rec.name, activeMonth);
+      const saldo = Math.max(0, base - advances);
+      const checks = state.p[activeMonth] || {};
+      const statusTxt = checks[rec.name] ? 'PAGATO / SALDATO' : 'IN CORSO';
+      const periodTxt = formatPeriodLabel(activeMonth);
+      const msg = [
+        `Ciao ${rec.name}, riepilogo stipendio di ${periodTxt}:`,
+        `• Stipendio base: ${fmt(base)}`,
+        `• Anticipi registrati: ${fmt(advances)}`,
+        `• Saldo residuo: ${fmt(saldo)}`,
+        `• Stato mese: ${statusTxt}`,
+        `— Cassa di casa`
+      ].join('\n');
+      const cleanPhone = String(rec.phone || '').replace(/[^\d]/g, '');
+      const baseUrl = cleanPhone ? `https://wa.me/${cleanPhone}` : 'https://wa.me/';
+      return `${baseUrl}?text=${encodeURIComponent(msg)}`;
     }
 
     function renderWishlist() {
-      // I desideri non acquistati passano al mese selezionato; quelli acquistati
-      // restano celebrati soltanto nel mese dell'acquisto e poi spariscono dal podio.
       let changed = false;
       state.wishlist = state.wishlist || [];
       state.wishlist.forEach(w => {
@@ -1077,7 +1252,6 @@
       const items = [...pending, ...celebrated].sort((a,b) => (priorityRank[a.priority] ?? 1) - (priorityRank[b.priority] ?? 1) || a.name.localeCompare(b.name, 'it'));
       $('wishlistCount').textContent = `${pending.length} da realizzare${celebrated.length ? ` · ${celebrated.length} acquistati` : ''}`;
       const previewItems = items.slice(0,3);
-      // Podio racing orizzontale: terzo a sinistra, primo al centro, secondo a destra.
       const podiumSlots = [previewItems[2], previewItems[0], previewItems[1]];
       const podiumClasses = ['third','first','second'];
       const podiumRanks = ['3','1','2'];
@@ -1102,11 +1276,117 @@
       </div>`).join('') || '<p class="rounded-xl border border-dashed border-slate-700 px-3 py-4 text-center text-sm text-slate-500">Nessun desiderio in lista. Aggiungi qui ciò che vuoi acquistare quando il budget lo permetterà.</p>';
     }
 
+    // Database Anagrafica Stipendi (10 nominativi + anticipi + storico + ricevuta WhatsApp + allegati graffetta)
+    function renderStaffDatabase() {
+      const q = ($('staffSearchInput').value || '').trim().toLowerCase();
+      state.staff = normalizeStaffMap(state.staff);
+      const list = PAYROLL.map(([name]) => state.staff[name])
+        .filter(rec => !q || `${rec.name} ${rec.phone} ${rec.role} ${rec.cin} ${rec.notes}`.toLowerCase().includes(q));
+
+      $('staffList').innerHTML = list.map(rec => {
+        const base = getStaffBase(rec.name, 0);
+        const advancesMonth = getEmployeeAdvancesForMonth(rec.name, activeMonth);
+        const saldoMonth = Math.max(0, base - advancesMonth);
+        const history = getEmployeeHistory(rec.name);
+        const waUrl = buildWhatsAppReceiptUrl(rec);
+        return `
+        <form data-staff-name="${esc(rec.name)}" class="staff-form rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-violet-600 text-white text-xs font-bold flex items-center justify-center">${esc(rec.name.slice(0, 2).toUpperCase())}</span>
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <h3 class="font-bold text-sm sm:text-base">${esc(rec.name)}</h3>
+                  ${rec.attachments.length ? `<span class="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-[11px] font-semibold">📎 ${rec.attachments.length}</span>` : ''}
+                </div>
+                <p class="text-[11px] text-slate-400 tabular">${esc(formatPeriodLabel(activeMonth))}: Base ${fmt(base)} · Anticipi ${fmt(advancesMonth)} · <strong class="text-emerald-300">Saldo ${fmt(saldoMonth)}</strong></p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" data-staff-advance="${esc(rec.name)}" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-500/35 text-xs font-semibold hover:bg-amber-500/30 transition" title="Registra un anticipo per ${esc(rec.name)}">
+                + Anticipo
+              </button>
+              <a href="${waUrl}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/35 text-xs font-semibold hover:bg-emerald-600/30 transition" title="Invia ricevuta riepilogo su WhatsApp">
+                💬 Ricevuta WA
+              </a>
+              <label class="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer flex items-center gap-1" title="Allega documento (CIN, contratto, foto, PDF)">
+                <span>📎</span>
+                <span>Allega</span>
+                <input type="file" data-staff-attach="${esc(rec.name)}" accept="image/*,.pdf,.doc,.docx,.txt" multiple class="hidden">
+              </label>
+              ${rec.phone ? `<a href="tel:${esc(rec.phone.replace(/\s+/g, ''))}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition">📞 Chiama</a>` : ''}
+              <button type="submit" class="px-3 py-1 rounded-lg bg-violet-600 text-white text-xs font-semibold hover:bg-violet-500 transition">Salva scheda</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <label class="space-y-1">
+              <span class="text-slate-500 dark:text-slate-400 font-semibold">Telefono</span>
+              <input name="phone" type="tel" value="${esc(rec.phone || '')}" placeholder="es. +216 20 000 000" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-sm">
+            </label>
+            <label class="space-y-1">
+              <span class="text-slate-500 dark:text-slate-400 font-semibold">Ruolo / Mansione</span>
+              <input name="role" type="text" value="${esc(rec.role || '')}" placeholder="es. Barista, Autista..." class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-sm">
+            </label>
+            <label class="space-y-1">
+              <span class="text-slate-500 dark:text-slate-400 font-semibold">Stipendio base (TND)</span>
+              <input name="baseSalary" type="number" min="0" step="0.001" value="${esc(rec.baseSalary ?? '')}" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-sm tabular">
+            </label>
+            <label class="space-y-1">
+              <span class="text-slate-500 dark:text-slate-400 font-semibold">Giorno pagamento</span>
+              <input name="payDay" type="text" value="${esc(rec.payDay || '01')}" placeholder="es. 01 o 05" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-sm">
+            </label>
+            <label class="space-y-1">
+              <span class="text-slate-500 dark:text-slate-400 font-semibold">CIN / Documento</span>
+              <input name="cin" type="text" value="${esc(rec.cin || '')}" placeholder="N° CIN o Passaporto" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-sm">
+            </label>
+            <label class="space-y-1">
+              <span class="text-slate-500 dark:text-slate-400 font-semibold">Data inizio</span>
+              <input name="startDate" type="date" value="${esc(rec.startDate || '')}" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-sm">
+            </label>
+            <label class="space-y-1 sm:col-span-2">
+              <span class="text-slate-500 dark:text-slate-400 font-semibold">IBAN / Coordinate pagamento</span>
+              <input name="iban" type="text" value="${esc(rec.iban || '')}" placeholder="RIB / IBAN o modalità pagamento" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-sm">
+            </label>
+            <label class="space-y-1">
+              <span class="text-slate-500 dark:text-slate-400 font-semibold">Note</span>
+              <input name="notes" type="text" value="${esc(rec.notes || '')}" placeholder="Note, anticipi, turno..." class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-sm">
+            </label>
+          </div>
+          <details class="pt-1 border-t border-slate-200/80 dark:border-slate-800 text-xs">
+            <summary class="cursor-pointer font-semibold text-slate-400 select-none">📜 Storico stipendi e anticipi registrati (${history.length})</summary>
+            <div class="mt-2 max-h-36 overflow-y-auto divide-y divide-slate-800/70 rounded-lg border border-slate-800 px-2.5 py-1 bg-[#14131a]">
+              ${history.length ? history.map(h => `
+                <div class="py-1.5 flex items-center justify-between gap-2">
+                  <span class="text-slate-300 truncate">${esc(h[0])} · ${esc(h[3] || 'Stipendio')}</span>
+                  <span class="font-bold text-emerald-300 tabular shrink-0">+${fmt(h[1])}</span>
+                </div>
+              `).join('') : '<p class="py-2 text-slate-500">Nessun movimento registrato in archivio per questo nominativo.</p>'}
+            </div>
+          </details>
+          ${rec.attachments.length ? `
+          <div class="pt-1 border-t border-slate-200/80 dark:border-slate-800 space-y-1.5">
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">📎 Allegati salvati (${rec.attachments.length}):</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${rec.attachments.map((att, aIdx) => `
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                  <button type="button" data-open-attach="${esc(rec.name)}" data-attach-idx="${aIdx}" class="font-medium text-violet-400 hover:underline truncate max-w-[160px]" title="Apri o scarica ${esc(att.name)}">
+                    📎 ${esc(att.name)}
+                  </button>
+                  <span class="text-[10px] text-slate-400">${esc(att.sizeLabel || '')}</span>
+                  <button type="button" data-del-attach="${esc(rec.name)}" data-attach-idx="${aIdx}" class="text-brand-out dark:text-brand-outDark font-bold px-1 hover:opacity-75" title="Rimuovi allegato">×</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>` : ''}
+        </form>
+      `;
+      }).join('') || '<p class="text-sm text-slate-500 text-center py-6">Nessun nominativo trovato.</p>';
+    }
+
     function addWishlistItem() {
       const nameEl = $('wishName');
       const amountEl = $('wishAmount');
       const name = nameEl.value.trim();
-      // Legge il valore numerico in modo robusto anche se il browser restituisce stringa vuota.
       const rawAmount = amountEl.value.trim().replace(',', '.');
       const amount = rawAmount === '' ? 0 : Number(rawAmount);
       if (!name) { showToast('Scrivi il nome del desiderio prima di aggiungerlo.'); nameEl.focus(); return; }
@@ -1132,8 +1412,6 @@
       $('wishIcon').value = '🎁';
       renderWishlist();
     }
-    // Il pulsante usa un click esplicito (affidabile anche su Safari/iPhone); Enter nel campo
-    // continua a funzionare tramite submit del form. Evita doppi inserimenti.
     $('addWishBtn').addEventListener('click', addWishlistItem);
     $('wishlistForm').addEventListener('submit', e => { e.preventDefault(); addWishlistItem(); });
     $('cancelWishEditBtn').addEventListener('click', () => { editingWishId = null; $('wishlistForm').reset(); $('wishPriority').value='media'; $('wishIcon').value='🎁'; $('addWishBtn').textContent='＋ Aggiungi desiderio'; $('cancelWishEditBtn').classList.add('hidden'); });
@@ -1159,21 +1437,26 @@
       saveState(); renderWishlist();
     });
 
-    // Collega le spunte ai movimenti reali: il movimento manuale viene riconosciuto
-    // dal nome nella descrizione; se manca, la spunta crea un movimento automatico.
     function paymentMatcher(name, list) {
       const entry = list.find(x => x[0] === name);
       return entry && entry[2] instanceof RegExp ? entry[2] : new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
     }
     function syncPaymentChecks() {
       const checks = state.p[activeMonth] = state.p[activeMonth] || {};
+      const manualOff = state.p[activeMonth + ':off'] || {};
       for (const [name] of FIXED) {
+        if (manualOff[name]) { checks[name] = false; continue; }
         const re = paymentMatcher(name, FIXED);
-        checks[name] = state.tx.some(x => x[0].slice(0,7) === activeMonth && x[1] < 0 && re.test(String(x[3] || '')));
+        const hasTx = state.tx.some(x => x[0].slice(0,7) === activeMonth && x[1] < 0 && re.test(String(x[3] || '')));
+        if (hasTx) checks[name] = true;
+        else if (checks[name] !== true) checks[name] = false;
       }
       for (const [name] of PAYROLL) {
+        if (manualOff[name]) { checks[name] = false; continue; }
         const re = paymentMatcher(name, PAYROLL);
-        checks[name] = state.tx.some(x => x[0].slice(0,7) === activeMonth && x[1] > 0 && re.test(String(x[3] || '')));
+        const hasTx = state.tx.some(x => x[0].slice(0,7) === activeMonth && x[1] > 0 && re.test(String(x[3] || '')) && !/anticipo|avance/i.test(String(x[3] || '')));
+        if (hasTx) checks[name] = true;
+        else if (checks[name] !== true) checks[name] = false;
       }
     }
     function handleCheckClick(list, detailsId, kind) {
@@ -1185,23 +1468,47 @@
         if (!entry) return;
         const re = paymentMatcher(name, list);
         const checks = (state.p[activeMonth] = state.p[activeMonth] || {});
-        const matches = state.tx.filter(x => x[0].slice(0,7) === activeMonth && (kind === 'fixed' ? x[1] < 0 : x[1] > 0) && re.test(String(x[3] || '')));
-        if (matches.length) {
-          // Movimento già inserito manualmente: la spunta lo riconosce, non lo duplica.
-          checks[name] = true;
+        const manualOff = (state.p[activeMonth + ':off'] = state.p[activeMonth + ':off'] || {});
+        const isCurrentlyGreen = checks[name] === true;
+
+        if (isCurrentlyGreen) {
+          // Ricliccando sul verde torna rosso: rimuove l'eventuale movimento AUTO: del mese
+          checks[name] = false;
+          manualOff[name] = true;
+          const autoLabel = `AUTO: ${name}`;
+          for (let i = state.tx.length - 1; i >= 0; i--) {
+            if (state.tx[i][0].slice(0, 7) === activeMonth && String(state.tx[i][3] || '') === autoLabel) {
+              state.tx.splice(i, 1);
+            }
+          }
         } else {
-          const amount = Number(entry[1]);
-          const date = `${activeMonth}-01`;
-          state.tx.push([date, kind === 'fixed' ? -amount : amount, kind === 'fixed' ? 'Spese fisse' : 'Stipendio', `AUTO: ${name}`]);
+          delete manualOff[name];
+          const matches = state.tx.filter(x => x[0].slice(0,7) === activeMonth && (kind === 'fixed' ? x[1] < 0 : x[1] > 0) && re.test(String(x[3] || '')) && (kind === 'fixed' || !/anticipo|avance/i.test(String(x[3] || ''))));
+          if (!matches.length) {
+            const amount = kind === 'payroll' ? getStaffBase(name, Number(entry[1])) : Number(entry[1]);
+            const date = `${activeMonth}-01`;
+            state.tx.push([date, kind === 'fixed' ? -amount : amount, kind === 'fixed' ? 'Spese fisse' : 'Stipendio', `AUTO: ${name}`]);
+          }
           checks[name] = true;
         }
         saveState();
         renderAll();
-        if (list.every(([n]) => checks[n])) $(detailsId).open = false;
       };
     }
     $('fixGrid').addEventListener('click', handleCheckClick(FIXED, 'dfix', 'fixed'));
     $('payGrid').addEventListener('click', handleCheckClick(PAYROLL, 'dpay', 'payroll'));
+
+    // Toggle delle 4 icone settimanali (rosso <-> verde, completamente fuori dai calcoli)
+    $('weeklyGrid').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-weekly]');
+      if (!btn) return;
+      const key = btn.dataset.weekly;
+      const checks = (state.p[activeMonth] = state.p[activeMonth] || {});
+      checks[key] = !(checks[key] === true);
+      saveState();
+      renderDashboard();
+    });
+
     $('varGrid').addEventListener('click', e => {
       const btn = e.target.closest('[data-var-toggle]');
       if (!btn) return;
@@ -1214,8 +1521,161 @@
       if (hint) hint.textContent = opening ? 'Nascondi dettagli ▴' : `${panel.querySelectorAll('.border-b').length} dettagli · tocca per aprire ▾`;
     });
 
+    $('openStaffDbBtn').addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      renderStaffDatabase();
+      $('staffModal').classList.remove('hidden');
+    });
+    $('closeStaffModal').addEventListener('click', () => $('staffModal').classList.add('hidden'));
+    $('staffModal').addEventListener('click', e => {
+      if (e.target === $('staffModal')) $('staffModal').classList.add('hidden');
+    });
+    $('staffSearchInput').addEventListener('input', renderStaffDatabase);
+
+    $('staffList').addEventListener('change', async e => {
+      const input = e.target.closest('input[data-staff-attach]');
+      if (!input || !input.files || !input.files.length) return;
+      const name = input.dataset.staffAttach;
+      state.staff = normalizeStaffMap(state.staff);
+      const rec = state.staff[name];
+      const maxBytes = 1.5 * 1024 * 1024;
+      let added = 0;
+      for (const file of Array.from(input.files)) {
+        if (file.size > maxBytes) {
+          showToast(`File "${file.name}" troppo grande (max 1,5 MB).`);
+          continue;
+        }
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        }).catch(() => '');
+        if (!dataUrl) continue;
+        const sizeLabel = file.size >= 1024 * 1024
+          ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
+          : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+        rec.attachments.push({
+          name: file.name,
+          type: file.type || 'application/octet-stream',
+          sizeLabel,
+          addedAt: new Date().toISOString().slice(0, 10),
+          dataUrl
+        });
+        added++;
+      }
+      input.value = '';
+      if (added > 0) {
+        saveState();
+        renderStaffDatabase();
+        showToast(`${added} ${added === 1 ? 'file allegato' : 'file allegati'} a ${name}.`);
+      }
+    });
+
+    $('staffList').addEventListener('click', e => {
+      const advBtn = e.target.closest('button[data-staff-advance]');
+      if (advBtn) {
+        const name = advBtn.dataset.staffAdvance;
+        $('staffModal').classList.add('hidden');
+        $('txType').value = '1';
+        renderCategoryOptions();
+        $('txCat').value = 'Stipendio';
+        $('txDate').value = activeMonth === new Date().toLocaleDateString('sv').slice(0, 7)
+          ? new Date().toLocaleDateString('sv')
+          : `${activeMonth}-01`;
+        $('txNote').value = `Anticipo ${name}`;
+        openTxModal();
+        showToast(`Inserisci l'importo dell'anticipo per ${name}.`);
+        return;
+      }
+      const openBtn = e.target.closest('button[data-open-attach]');
+      if (openBtn) {
+        const name = openBtn.dataset.openAttach;
+        const idx = +openBtn.dataset.attachIdx;
+        const att = state.staff[name]?.attachments?.[idx];
+        if (!att || !att.dataUrl) return;
+        const a = document.createElement('a');
+        a.href = att.dataUrl;
+        a.download = att.name || 'allegato';
+        a.target = '_blank';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        return;
+      }
+      const delBtn = e.target.closest('button[data-del-attach]');
+      if (delBtn) {
+        const name = delBtn.dataset.delAttach;
+        const idx = +delBtn.dataset.attachIdx;
+        const rec = state.staff[name];
+        if (rec && Array.isArray(rec.attachments)) {
+          rec.attachments.splice(idx, 1);
+          saveState();
+          renderStaffDatabase();
+          showToast('Allegato rimosso.');
+        }
+      }
+    });
+
+    $('staffList').addEventListener('submit', e => {
+      if (!e.target.classList.contains('staff-form')) return;
+      e.preventDefault();
+      const name = e.target.dataset.staffName;
+      state.staff = normalizeStaffMap(state.staff);
+      const prevAttachments = state.staff[name]?.attachments || [];
+      const fd = new FormData(e.target);
+      state.staff[name] = {
+        name,
+        phone: String(fd.get('phone') || '').trim(),
+        role: String(fd.get('role') || '').trim(),
+        baseSalary: Math.max(0, parseFloat(fd.get('baseSalary')) || 0),
+        payDay: String(fd.get('payDay') || '01').trim(),
+        cin: String(fd.get('cin') || '').trim(),
+        startDate: String(fd.get('startDate') || '').trim(),
+        iban: String(fd.get('iban') || '').trim(),
+        notes: String(fd.get('notes') || '').trim(),
+        attachments: prevAttachments
+      };
+      saveState();
+      renderAll();
+      renderStaffDatabase();
+      showToast(`Scheda anagrafica di ${name} salvata.`);
+    });
+
     // Render Grafici
     function renderCharts() {
+      // Confronto anno su anno (2024, 2025, 2026, ecc.)
+      const yearsList = [...new Set(state.tx.map(x => x[0].slice(0, 4)))].sort().reverse();
+      $('yearlyComparison').innerHTML = yearsList.map((yr, idx) => {
+        const yTx = state.tx.filter(x => x[0].startsWith(yr));
+        const yIn = sumTx(yTx.filter(x => x[1] > 0));
+        const yOut = -sumTx(yTx.filter(x => x[1] < 0));
+        const yNet = yIn - yOut;
+        const activeMonthsCount = Math.max(1, new Set(yTx.map(x => x[0].slice(0, 7))).size);
+        const avgNet = yNet / activeMonthsCount;
+        const saveRate = yIn > 0 ? ((yNet / yIn) * 100).toFixed(1) : '0.0';
+        const prevYr = yearsList[idx + 1];
+        let diffHtml = '';
+        if (prevYr) {
+          const pTx = state.tx.filter(x => x[0].startsWith(prevYr));
+          const pNet = sumTx(pTx.filter(x => x[1] > 0)) + sumTx(pTx.filter(x => x[1] < 0));
+          const delta = yNet - pNet;
+          diffHtml = `<p class="text-[11px] mt-1 ${delta >= 0 ? 'text-emerald-300' : 'text-rose-300'} tabular">vs ${esc(prevYr)}: ${delta >= 0 ? '+' : ''}${fmt(delta)}</p>`;
+        }
+        return `<div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-3 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm">Anno ${esc(yr)}</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 font-semibold tabular">Risparmio ${saveRate}%</span>
+          </div>
+          <div class="text-xs flex justify-between pt-1"><span class="text-slate-400">Entrate:</span><span class="font-bold text-brand-in dark:text-brand-inDark tabular">+${fmt(yIn)}</span></div>
+          <div class="text-xs flex justify-between"><span class="text-slate-400">Uscite:</span><span class="font-bold text-brand-out dark:text-brand-outDark tabular">-${fmt(yOut)}</span></div>
+          <div class="text-xs flex justify-between border-t border-slate-800 pt-1"><span class="text-slate-300 font-semibold">Saldo annuo:</span><span class="font-bold tabular ${yNet >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${yNet >= 0 ? '+' : ''}${fmt(yNet)}</span></div>
+          <p class="text-[11px] text-slate-400 tabular">Media mensile (${activeMonthsCount} mesi): ${avgNet >= 0 ? '+' : ''}${fmt(avgNet)}</p>
+          ${diffHtml}
+        </div>`;
+      }).join('') || '<p class="text-sm text-slate-500">Nessun dato annuale disponibile.</p>';
+
       const ms = getMonths().slice(0, 6);
       if (!ms.length) {
         $('monthlyChart').innerHTML = '<p class="text-sm text-slate-500">Nessun dato disponibile.</p>';
@@ -1255,7 +1715,6 @@
           </tr>`).join('');
       }
 
-      // Spese per categoria del periodo selezionato
       const outTx = state.tx.filter(x => x[0].startsWith(activePeriod) && x[1] < 0);
       const totals = {};
       outTx.forEach(x => totals[x[2]] = (totals[x[2]] || 0) - x[1]);
@@ -1473,7 +1932,7 @@
     });
 
     $('expJsonBtn').addEventListener('click', () => {
-      const payload = { version: 2, exportedAt: new Date().toISOString(), tx: state.tx, b: state.b, p: state.p, wishlist: state.wishlist || [] };
+      const payload = { version: 2, exportedAt: new Date().toISOString(), tx: state.tx, b: state.b, p: state.p, wishlist: state.wishlist || [], staff: state.staff || {} };
       downloadFile(`cassa-di-casa-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2), 'application/json');
       showToast('Backup JSON completo scaricato.');
     });
@@ -1522,8 +1981,17 @@
         const merge = $('mergeMode').checked;
         const apply = () => {
           state.tx = merge ? state.tx.concat(clean) : clean;
-          if (!merge) { state.b = data.b || {}; state.p = data.p || {}; state.wishlist = Array.isArray(data.wishlist) ? data.wishlist : []; }
-          else { state.b = Object.assign({}, data.b || {}, state.b); state.p = Object.assign({}, data.p || {}, state.p); state.wishlist = (state.wishlist || []).concat(Array.isArray(data.wishlist) ? data.wishlist : []); }
+          if (!merge) {
+            state.b = data.b || {};
+            state.p = data.p || {};
+            state.wishlist = Array.isArray(data.wishlist) ? data.wishlist : [];
+            state.staff = normalizeStaffMap(data.staff);
+          } else {
+            state.b = Object.assign({}, data.b || {}, state.b);
+            state.p = Object.assign({}, data.p || {}, state.p);
+            state.wishlist = (state.wishlist || []).concat(Array.isArray(data.wishlist) ? data.wishlist : []);
+            if (data.staff) state.staff = normalizeStaffMap(Object.assign({}, data.staff, state.staff));
+          }
           undoItem = null; editIdx = null; saveState(); renderAll();
           $('dataMsg').textContent = `Backup JSON ${merge ? 'unito' : 'ripristinato'} (${clean.length} movimenti).`;
           showToast($('dataMsg').textContent);
@@ -1542,7 +2010,7 @@
         localStorage.removeItem(STORAGE_KEY);
         state = {
           tx: OLD.concat(NEW).map(x => [x[0], +x[1], normCat(x[2]), String(x[3] || '')]),
-          b: {}, p: {}, wishlist: [], theme: state.theme
+          b: {}, p: {}, wishlist: [], staff: buildDefaultStaff(), theme: state.theme
         };
         undoItem = null; editIdx = null;
         activePeriod = '2026-12'; activeMonth = '2026-12';
@@ -1568,7 +2036,11 @@
   </script>
   <script>
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+          .then(reg => { if (reg && typeof reg.update === 'function') reg.update().catch(() => {}); })
+          .catch(() => {});
+      });
     }
   </script>
 </body>
