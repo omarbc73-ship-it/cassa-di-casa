@@ -1497,14 +1497,25 @@
         const isCurrentlyGreen = checks[name] === true;
 
         if (isCurrentlyGreen) {
-          // Ricliccando sul verde torna rosso: rimuove l'eventuale movimento AUTO: del mese
+          // Ricliccando sul verde torna rosso: elimina solo l'eventuale movimento AUTO.
+          // I movimenti inseriti manualmente restano sempre intatti e gestibili da Movimenti.
           checks[name] = false;
           manualOff[name] = true;
           const autoLabel = `AUTO: ${name}`;
+          const manualMatches = state.tx.filter(x =>
+            x[0].slice(0, 7) === activeMonth &&
+            (kind === 'fixed' ? x[1] < 0 : x[1] > 0) &&
+            re.test(String(x[3] || '')) &&
+            (kind === 'fixed' || !/anticipo|avance/i.test(String(x[3] || ''))) &&
+            String(x[3] || '') !== autoLabel
+          ).length;
           for (let i = state.tx.length - 1; i >= 0; i--) {
             if (state.tx[i][0].slice(0, 7) === activeMonth && String(state.tx[i][3] || '') === autoLabel) {
               state.tx.splice(i, 1);
             }
+          }
+          if (manualMatches) {
+            showToast(`${manualMatches} movimento/i manuale/i conservato/i: puoi modificarlo/i o eliminarlo/i nella sezione Movimenti.`);
           }
         } else {
           delete manualOff[name];
